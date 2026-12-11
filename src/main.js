@@ -17,7 +17,7 @@ const state = { phase: 'intro', goal: '20', goalN: 0, books: {}, modal: null, fo
 try {
   const s = JSON.parse(localStorage.getItem(KEY) || 'null');
   if (s) Object.assign(state, { goalN: s.goal || 0, goal: String(s.goal || 20), books: s.books || {}, day: !!s.day });
-} catch (e) { /* fresh yıldızt */ }
+} catch (e) { /* fresh start */ }
 const persist = () => {
   try { localStorage.setItem(KEY, JSON.stringify({ goal: state.goalN, books: state.books, day: state.day })); }
   catch (e) { console.warn('Could not save library', e); }
@@ -88,7 +88,7 @@ const queuePreview = () => {
 
 function openSlot(i) {
   const b = state.books[i];
-  state.form = { title: '', author: '', status: 'Reading', yıldızt: today(), end: '', pages: '', current: '', rating: 0, notes: '', tags: [], color: SW[i % SW.length], cover: '', ...(b || {}) };
+  state.form = { title: '', author: '', status: 'Okunuyor', start: today(), end: '', pages: '', current: '', rating: 0, notes: '', tags: [], color: SW[i % SW.length], cover: '', ...(b || {}) };
   state.form.tags = [...(state.form.tags || [])];
   state.modal = i; state.hover = null;
   scene.modalOpen = true; scene.pickSlot(i);
@@ -104,7 +104,7 @@ function closeModal({ keep } = {}) {
 }
 function saveBook() {
   const i = state.modal, f = { ...state.form };
-  if (!f.title.trim()) f.title = 'Untitled';
+  if (!f.title.trim()) f.title = 'Başlıksız';
   state.books = { ...state.books, [i]: f }; persist();
   scene.setBooks(state.books); scene.fillSlot(i, f);
   closeModal({ keep: true });
@@ -138,26 +138,26 @@ function renderModal() {
         <div class="f-row">
           <span class="f-lab">Kitap adı</span>
           <div class="title-wrap">
-            <input class="f-in f-title" id="fKitap adı" value="${esc(f.title)}" placeholder="Open Library'de kitap ara…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest">
+            <input class="f-in f-title" id="fTitle" value="${esc(f.title)}" placeholder="Open Library'de kitap ara…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest">
             <span class="search-spin" id="spin" hidden></span>
             <div class="suggest" id="suggest" role="listbox" hidden></div>
           </div>
         </div>
         <div class="f-row">
           <span class="f-lab">Yazar</span>
-          <input class="f-in f-author" id="fYazar" value="${esc(f.author)}" placeholder="—">
+          <input class="f-in f-author" id="fAuthor" value="${esc(f.author)}" placeholder="—">
         </div>
         <div class="f-row dates">
           <span class="f-lab">Başlangıç</span>
-          <input class="f-in f-date" type="date" id="fStart" value="${esc(f.yıldızt)}">
+          <input class="f-in f-date" type="date" id="fStart" value="${esc(f.start)}">
           <span class="f-lab">Bitiş</span>
           <input class="f-in f-date" type="date" id="fEnd" value="${esc(f.end)}">
         </div>
         <div class="f-row pages">
           <span class="f-lab">Sayfa</span>
           <input class="f-in f-num" type="number" min="0" id="fCurrent" value="${esc(f.current)}" placeholder="0">
-          <span class="f-of">of</span>
-          <input class="f-in f-num" type="number" min="0" id="fSayfa" value="${esc(f.pages)}" placeholder="320">
+          <span class="f-of">/</span>
+          <input class="f-in f-num" type="number" min="0" id="fPages" value="${esc(f.pages)}" placeholder="320">
           <span class="f-pct" id="readPct"></span>
         </div>
         <div class="f-row">
@@ -170,16 +170,16 @@ function renderModal() {
         </div>
         <div class="f-row rating">
           <span class="f-lab">Puan</span>
-          <div class="yıldızs" id="yıldızs"></div>
+          <div class="stars" id="stars"></div>
           <span></span>
           <div class="swatches" id="swatches"></div>
         </div>
         <div class="f-row notes">
           <span class="f-lab">Notlar</span>
-          <textarea class="f-notes" id="fNotlar" rows="2" placeholder="Altını çizdiğin bir cümle…">${esc(f.notes)}</textarea>
+          <textarea class="f-notes" id="fNotes" rows="2" placeholder="Altını çizdiğin bir cümle…">${esc(f.notes)}</textarea>
         </div>
         <div class="card-actions">
-          ${canRemove ? '<button class="btn btn-ghost" data-act="remove" style="color:var(--color-accent-700);">Kitabı kaldır</button>' : ''}
+          ${canRemove ? '<button class="btn btn-ghost" data-act="remove" style="color:var(--color-accent-700);">Withdraw</button>' : ''}
           <div class="grow"></div>
           <button class="btn btn-secondary" data-act="close">İptal</button>
           <button class="btn btn-primary" data-act="save">Rafa ekle</button>
@@ -190,7 +190,7 @@ function renderModal() {
   </div>`;
   bindModal();
   renderCardParts();
-  if (!f.title) $('fKitap adı').focus();
+  if (!f.title) $('fTitle').focus();
 }
 
 function renderCardParts() {
@@ -204,8 +204,8 @@ function renderCardParts() {
   $('statuses').innerHTML = STATUSES.map(l => `<button class="${f.status === l ? 'on' : ''}" data-status="${l}">${l}</button>`).join('');
   const tags = f.tags || [], allG = [...GENRES, ...tags.filter(t => !GENRES.includes(t))];
   $('genres').innerHTML = allG.map(g => `<button class="${tags.includes(g) ? 'on' : ''}" data-genre="${esc(g)}">${esc(g)}</button>`).join('');
-  $('yıldızs').innerHTML = [1, 2, 3, 4, 5].map(n => `<button data-yıldız="${n}" aria-label="${n} yıldız${n > 1 ? 's' : ''}">${STAR((f.rating || 0) >= n)}</button>`).join('');
-  $('swatches').innerHTML = SW.map(c => `<button class="${f.color === c ? 'on' : ''}" data-color="${c}" style="background:${c}" aria-label="Kitap sırtı rengi ${c}"></button>`).join('');
+  $('stars').innerHTML = [1, 2, 3, 4, 5].map(n => `<button data-star="${n}" aria-label="${n} yıldız">${STAR((f.rating || 0) >= n)}</button>`).join('');
+  $('swatches').innerHTML = SW.map(c => `<button class="${f.color === c ? 'on' : ''}" data-color="${c}" style="background:${c}" aria-label="Spine colour ${c}"></button>`).join('');
 }
 
 function setField(k, v, { preview = false } = {}) {
@@ -219,11 +219,11 @@ function bindModal() {
   root.querySelector('.backdrop').addEventListener('click', (e) => { if (e.target.dataset.act === 'backdrop') closeModal(); });
   root.addEventListener('click', onCardClick);
   const text = (id, k, preview) => $(id).addEventListener('input', (e) => { state.form[k] = e.target.value; if (k === 'title' || k === 'author' || k === 'current' || k === 'pages') renderCardParts(); if (preview) queuePreview(); });
-  text('fYazar', 'author', true); text('fStart', 'yıldızt'); text('fEnd', 'end');
-  text('fCurrent', 'current'); text('fSayfa', 'pages'); text('fNotlar', 'notes');
-  $('fKitap adı').addEventListener('input', (e) => { state.form.title = e.target.value; renderCardParts(); queuePreview(); scheduleSearch(); });
-  $('fKitap adı').addEventListener('keydown', onKitap adıKey);
-  $('fKitap adı').addEventListener('blur', () => setTimeout(hideSuggest, 150));
+  text('fAuthor', 'author', true); text('fStart', 'start'); text('fEnd', 'end');
+  text('fCurrent', 'current'); text('fPages', 'pages'); text('fNotes', 'notes');
+  $('fTitle').addEventListener('input', (e) => { state.form.title = e.target.value; renderCardParts(); queuePreview(); scheduleSearch(); });
+  $('fTitle').addEventListener('keydown', onTitleKey);
+  $('fTitle').addEventListener('blur', () => setTimeout(hideSuggest, 150));
   $('coverFile').addEventListener('change', onCoverFile);
 }
 
@@ -234,11 +234,11 @@ function onCardClick(e) {
   if (d.act === 'save') return saveBook();
   if (d.act === 'remove') return removeBook();
   if (d.status) {
-    if (d.status === 'Bitiş' && !f.end) { f.end = today(); $('fEnd').value = f.end; }
+    if (d.status === 'Okundu' && !f.end) { f.end = today(); $('fEnd').value = f.end; }
     return setField('status', d.status);
   }
   if (d.genre) { const tags = f.tags || []; return setField('tags', tags.includes(d.genre) ? tags.filter(x => x !== d.genre) : [...tags, d.genre]); }
-  if (d.yıldız) { const n = +d.yıldız; return setField('rating', f.rating === n ? 0 : n); }
+  if (d.star) { const n = +d.star; return setField('rating', f.rating === n ? 0 : n); }
   if (d.color) return setField('color', d.color, { preview: true });
   if (d.pick != null) return applyResult(+d.pick);
 }
@@ -260,7 +260,7 @@ function onCoverFile(e) {
   rd.readAsDataURL(file);
 }
 
-// ───────────────────────────── Open Library search in the Kitap adı field
+// ───────────────────────────── Open Library search in the Title field
 let searchT = null, searchCtl = null, results = [], active = -1;
 function scheduleSearch() {
   clearTimeout(searchT);
@@ -276,7 +276,7 @@ async function runSearch(q) {
     results = await searchBooks(q, { signal: searchCtl.signal });
     active = -1; showSuggest();
   } catch (e) {
-    if (e.name !== 'AbortError') { results = []; showSuggest('Open Library'ye şu anda ulaşılamıyor. Kitap bilgilerini kendin girebilirsin.'); }
+    if (e.name !== 'AbortError') { results = []; showSuggest('Open Library’ye şu anda ulaşılamıyor. Kitap bilgilerini kendin girebilirsin.'); }
   } finally { if ($('spin')) $('spin').hidden = true; }
 }
 function showSuggest(msg) {
@@ -287,17 +287,17 @@ function showSuggest(msg) {
         ${r.thumb ? `<img class="thumb" src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span class="thumb"></span>'}
         <span style="min-width:0"><div class="s-t">${esc(r.title)}</div><div class="s-a">${esc(r.author || 'Bilinmeyen yazar')}</div></span>
         <span class="s-y">${esc(r.year)}</span>
-      </button>`).join('') + '<div class="s-foot">Open Library'den</div>'
-      : '<div class="s-empty">Eşleşme bulunamadı. Aramaya devam et veya bilgileri kendin doldur.</div>';
-  el.hidden = false; $('fKitap adı').setAttribute('aria-expanded', 'true');
+      </button>`).join('') + '<div class="s-foot">Open Library’den</div>'
+      : '<div class="s-empty">No matches. Keep typing, or fill the card in by hand.</div>';
+  el.hidden = false; $('fTitle').setAttribute('aria-expanded', 'true');
 }
 function hideSuggest() {
   clearTimeout(searchT); if (searchCtl) searchCtl.abort();
   const el = $('suggest'); if (el) { el.hidden = true; el.innerHTML = ''; }
-  if ($('fKitap adı')) $('fKitap adı').setAttribute('aria-expanded', 'false');
+  if ($('fTitle')) $('fTitle').setAttribute('aria-expanded', 'false');
   if ($('spin')) $('spin').hidden = true;
 }
-function onKitap adıKey(e) {
+function onTitleKey(e) {
   const open = !$('suggest').hidden && results.length;
   if (e.key === 'ArrowDown' && open) { e.preventDefault(); active = (active + 1) % results.length; showSuggest(); }
   else if (e.key === 'ArrowUp' && open) { e.preventDefault(); active = (active - 1 + results.length) % results.length; showSuggest(); }
@@ -311,7 +311,7 @@ function applyResult(k) {
   if (r.pages) f.pages = String(r.pages);
   if (r.cover) f.cover = r.cover;
   if (r.genres.length) f.tags = [...new Set([...(f.tags || []), ...r.genres])];
-  $('fKitap adı').value = f.title; $('fYazar').value = f.author; $('fSayfa').value = f.pages;
+  $('fTitle').value = f.title; $('fAuthor').value = f.author; $('fPages').value = f.pages;
   hideSuggest(); renderCardParts(); queuePreview();
   if (r.cover) coverColor(r.cover).then(col => { if (col && state.form && state.form.cover === r.cover) { state.form.color = col; renderCardParts(); queuePreview(); } });
 }
@@ -326,5 +326,5 @@ scene.init({ goalN: state.goalN, books: state.books }).then(() => {
   renderChrome();
 }).catch((err) => {
   console.error(err);
-  $('loading').textContent = 'The library could not open — WebGL may be unavailable in this browser.';
+  $('loading').textContent = 'Kitaplık açılamadı — tarayıcında WebGL desteği bulunmuyor olabilir.';
 });
