@@ -12,6 +12,10 @@ FOLIO, okuma alışkanlığını takip etmek ve kitaplarını kişisel bir 3D ki
 - Gündüz ve akşam görünümü
 - Kitaplık verilerini tarayıcıda yerel olarak saklama
 
+## Yayına alma
+
+GitHub Actions, `main` dalına yapılan her push sonrasında uygulamayı otomatik derleyip GitHub Pages'e dağıtacak şekilde yapılandırılmıştır. İlk dağıtım tamamlandığında uygulama adresi `https://iclalkucukali.github.io/folio-kitaplik/` olacaktır.
+
 ## Çalıştırma
 ```bash
 npm install
