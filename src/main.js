@@ -179,7 +179,7 @@ function renderModal() {
           <textarea class="f-notes" id="fNotes" rows="2" placeholder="Altını çizdiğin bir cümle…">${esc(f.notes)}</textarea>
         </div>
         <div class="card-actions">
-          ${canRemove ? '<button class="btn btn-ghost" data-act="remove" style="color:var(--color-accent-700);">Withdraw</button>' : ''}
+          ${canRemove ? '<button class="btn btn-ghost" data-act="remove" style="color:var(--color-accent-700);">Kitabı kaldır</button>' : ''}
           <div class="grow"></div>
           <button class="btn btn-secondary" data-act="close">İptal</button>
           <button class="btn btn-primary" data-act="save">Rafa ekle</button>
@@ -288,7 +288,7 @@ function showSuggest(msg) {
         <span style="min-width:0"><div class="s-t">${esc(r.title)}</div><div class="s-a">${esc(r.author || 'Bilinmeyen yazar')}</div></span>
         <span class="s-y">${esc(r.year)}</span>
       </button>`).join('') + '<div class="s-foot">Open Library’den</div>'
-      : '<div class="s-empty">No matches. Keep typing, or fill the card in by hand.</div>';
+      : '<div class="s-empty">Eşleşme bulunamadı. Aramaya devam et veya bilgileri kendin doldur.</div>';
   el.hidden = false; $('fTitle').setAttribute('aria-expanded', 'true');
 }
 function hideSuggest() {
