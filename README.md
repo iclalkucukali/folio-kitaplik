@@ -1,16 +1,27 @@
-# FOLIO
+# FOLIO — Kişisel Dijital Kitaplığın
 
-FOLIO is a personal digital library for organizing and tracking your reading.
+FOLIO, okuma alışkanlığını takip etmek ve kitaplarını kişisel bir 3D kitaplıkta düzenlemek için hazırlanmış bağımsız bir web uygulamasıdır.
 
-## Planned features
+## Özellikler
+- Etkileşimli 3D kitaplık ve raf görünümü
+- Open Library üzerinden kitap arama ve kapak görselleri
+- Okunacak, okunuyor ve okundu durumları
+- Sayfa ilerlemesi, başlangıç ve bitiş tarihleri
+- Kişisel notlar, tür etiketleri ve yıldızlı puanlama
+- Yıllık okuma hedefi
+- Gündüz ve akşam görünümü
+- Kitaplık verilerini tarayıcıda yerel olarak saklama
 
-- Interactive 3D library interface
-- Book search and cover discovery
-- Reading status and page-progress tracking
-- Personal notes and ratings
-- Annual reading goals
-- Day and night display modes
+## Çalıştırma
+```bash
+npm install
+npm run dev
+```
 
-## Data storage
+Üretim derlemesi: `npm run build`
 
-The initial version is planned to store reading data locally in the browser. Account-based access and cloud synchronization are not included in the initial version.
+## Veri ve gizlilik
+İlk sürümde kitaplık verileri kullanıcının tarayıcısındaki localStorage alanında saklanır. Hesap sistemi ve bulut senkronizasyonu bu sürümde bulunmaz. Kitap arama ve kapak bilgileri Open Library servisinden alınır.
+
+## Lisans
+MIT. Temel proje MIT lisanslı açık kaynak projeden uyarlanmıştır.
