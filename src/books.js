@@ -63,7 +63,7 @@ function latinAuthor(names, alts) {
 function guessGenres(subjects) {
   const out = [];
   for (const [g, re] of GENRE_MATCH) if (subjects.some(s => re.test(s))) out.push(g);
-  if (!out.includes('Fiction') && out.length === 0 && subjects.length) out.push('Kurgu Dışı');
+  if (!out.includes('Roman') && out.length === 0 && subjects.length) out.push('Kurgu Dışı');
   return out.slice(0, 2);
 }
 
