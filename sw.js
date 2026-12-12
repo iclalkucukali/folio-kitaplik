@@ -1,4 +1,4 @@
-const CACHE='lilac-v4-original-png-shell';
+const CACHE='lilac-v5-header-pwa-fix';
 const CORE=['./','./index.html','./src/main.js','./src/styles/app.css','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
