@@ -7,5 +7,12 @@
   "display": "standalone",
   "background_color": "#fbf8fd",
   "theme_color": "#fbf8fd",
-  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "icons": [
+    {
+      "src": "https://d2ol7oe51mr4n9.cloudfront.net/user_2vR3FxtTzyiiAnM7ZLJ4IYa6iHq/20ce028f-5873-4a2a-a64a-ac6b9d887a0a.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
