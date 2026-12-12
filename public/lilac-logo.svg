@@ -1,12 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190">
-<rect width="520" height="190" fill="#fbf8fd"/>
-<path d="M72 102 C45 32 153 5 260 16 C367 5 475 32 448 102" fill="none" stroke="#d8c2e4" stroke-width="2"/>
-<text x="260" y="105" text-anchor="middle" fill="#80618f" font-family="cursive" font-style="italic" font-size="94" font-weight="600">Lilac</text>
-<path d="M150 117 Q260 145 370 117" fill="none" stroke="#a98abb" stroke-width="2.5" stroke-linecap="round"/>
-<g fill="none" stroke="#a98abb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-<path d="M225 147 Q242 132 260 145 Q278 132 295 147 L295 164 Q278 151 260 163 Q242 151 225 164Z"/>
-<path d="M260 145V163"/>
-<path d="M313 151 Q326 138 335 125 M326 139 Q315 132 312 122 M328 136 Q340 135 347 127"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 170" width="520" height="170">
+<g fill="none" stroke="#a987b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M14 112 C28 34 107 4 205 10 C320 -2 430 24 496 88" opacity=".65"/>
+<path d="M28 143 C118 165 391 171 494 112" opacity=".55"/>
+<path d="M172 111 Q260 79 347 111 L347 132 Q260 105 172 132 Z" fill="#f1e7f6"/>
+<path d="M260 111 Q260 99 260 132 M178 116 Q220 102 253 119 M184 124 Q222 111 253 126 M267 119 Q300 102 341 116 M267 126 Q300 111 336 124" />
+<path d="M402 102 C422 84 424 58 444 43 M423 78 C407 63 410 51 417 45 C431 53 432 65 423 78 M435 59 C436 42 449 34 459 38 C459 52 448 61 435 59 M415 91 C399 84 395 72 401 64 C415 68 421 80 415 91" fill="#e9d9f0"/>
 </g>
-<text x="260" y="183" text-anchor="middle" fill="#80618f" font-family="sans-serif" font-size="12" letter-spacing="4">KİŞİSEL KİTAPLIĞIM</text>
+<text x="260" y="100" text-anchor="middle" fill="#765783" font-family="cursive" font-size="100" font-style="italic" font-weight="600">Lilac</text>
+<text x="260" y="157" text-anchor="middle" fill="#9b83a6" font-family="Arial,sans-serif" font-size="11" letter-spacing="5">KİŞİSEL KİTAPLIĞIM</text>
 </svg>
