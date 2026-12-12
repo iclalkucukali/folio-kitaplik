@@ -1,330 +1,120 @@
-import './styles/classical.css';
-import './styles/app.css';
-import { LibraryScene } from './scene.js';
-import { searchBooks, coverColor } from './books.js';
-
-const KEY = 'folio-library-v1';
-const SW = ['#6b2a22', '#2f4a3a', '#1f2d44', '#8a6a3a', '#4a3a5a', '#2a2622', '#9b3b2f', '#3c5560'];
-const GENRES = ['Roman', 'Kurgu Dışı', 'Şiir', 'Tarih', 'Felsefe', 'Bilim', 'Biyografi', 'Denemeler'];
-const STATUSES = ['Okunacak', 'Okunuyor', 'Okundu'];
-
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const today = () => new Date().toISOString().slice(0, 10);
-
-// ───────────────────────────── state
-const state = { phase: 'intro', goal: '20', goalN: 0, books: {}, modal: null, form: null, hover: null, wide: false, day: false };
-try {
-  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
-  if (s) Object.assign(state, { goalN: s.goal || 0, goal: String(s.goal || 20), books: s.books || {}, day: !!s.day });
-} catch (e) { /* fresh start */ }
-const persist = () => {
-  try { localStorage.setItem(KEY, JSON.stringify({ goal: state.goalN, books: state.books, day: state.day })); }
-  catch (e) { console.warn('Could not save library', e); }
-};
-const doneCount = () => Object.keys(state.books).filter(k => +k < state.goalN).length;
-
-// ───────────────────────────── scene
-const scene = new LibraryScene($('stage'), {
-  onHover: (s) => { state.hover = s; renderHud(); },
-  onPick: (i) => openSlot(i),
-  onWideChange: (w) => { state.wide = w; renderHud(); },
-});
-if (import.meta.env.DEV) window.__folio = scene;
-
-// ───────────────────────────── chrome: top bar, intro, hud
-const SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
-const MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
-
-function renderChrome() {
-  const shelf = state.phase === 'shelf';
-  $('intro').hidden = shelf;
-  $('goalReadout').hidden = !shelf;
-  $('goalCount').textContent = `${doneCount()} / ${state.goalN}`;
-  const tt = $('timeToggle'), label = state.day ? 'Akşam görünümüne geç' : 'Gündüz görünümüne geç';
-  tt.innerHTML = state.day ? MOON : SUN; tt.title = label; tt.setAttribute('aria-label', label);
-  renderHud();
+const KEY='folio-reading-v2';
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const dateObj=s=>s?new Date(s+'T12:00:00'):null;
+const fmt=(s,opts={day:'numeric',month:'short'})=>s?new Intl.DateTimeFormat('tr-TR',opts).format(dateObj(s)):'—';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const state={books:[],goal:24,view:'shelf',month:new Date().getMonth(),year:new Date().getFullYear(),editing:null,cover:'', deferred:null};
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved){state.books=Array.isArray(saved.books)?saved.books:[];state.goal=saved.goal||24}}catch{}
+const save=()=>localStorage.setItem(KEY,JSON.stringify({books:state.books,goal:state.goal}));
+const statusName={reading:'Okuyorum',read:'Okudum',want:'Okunacak'};
+const yearNow=new Date().getFullYear();
+const done=()=>state.books.filter(b=>b.status==='read').length;
+const readThisYear=()=>state.books.filter(b=>b.status==='read'&&b.end?.startsWith(String(yearNow)));
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)};
+function bookCover(b){return b.cover?'<img src="'+esc(b.cover)+'" alt="'+esc(b.title)+' kapağı">':'<div class="cover-placeholder"><b>'+esc(b.title)+'</b><small>'+esc(b.author||'')+'</small></div>'}
+function spine(b,i){const colors=['#315c50','#a64f42','#d1a65a','#344e69','#806b89','#526b75','#b27d4d','#63794e'];const height=Math.max(112,Math.min(184,(Number(b.height)||21)*6.5));const width=Math.max(23,Math.min(45,Number(b.pages||300)/13));return '<button class="book-spine" style="--spine:'+ (b.spine||colors[i%colors.length])+';--book-h:'+height+'px;--book-w:'+width+'px" data-edit="'+b.id+'" title="'+esc(b.title)+'"><span class="spine-title">'+esc(b.title)+'</span><span class="spine-author">'+esc(b.author||'')+'</span></button>'}
+function renderSummary(){
+ $('totalBooks').textContent=state.books.length;$('readBooks').textContent=done();
+ const pages=readThisYear().reduce((n,b)=>n+(Number(b.pages)||0),0);$('yearPages').textContent=pages.toLocaleString('tr-TR');
+ const pct=Math.min(100,Math.round(done()/Math.max(1,state.goal)*100));$('goalPercent').textContent=pct+'%';$('goalCaption').textContent=state.goal+' kitap hedefi';
+ $('sideGoal').textContent=done()+' / '+state.goal;$('sideProgress').style.width=pct+'%';
 }
-function renderHud() {
-  const shelf = state.phase === 'shelf', open = state.modal != null;
-  $('hud').hidden = !shelf || open;
-  if (!shelf) return;
-  const done = doneCount(), hb = state.hover != null ? state.books[state.hover] : null;
-  $('hint').textContent = state.wide ? 'Etrafına bakmak için sürükle. Rafına dönmek için kaydır veya bir kitap seç.'
-    : state.hover != null ? (hb ? `${hb.title}${hb.author ? ' — ' + hb.author : ''}` : `${state.hover + 1}. yer · boş`)
-      : (done ? 'Kitap eklemek veya bilgilerini düzenlemek için bir yer seç.' : 'Kitaplığın hazır. İlk kitabın için boş bir raf seç.');
-  $('viewLabel').textContent = state.wide ? 'Kitaplığıma dön' : 'Geniş görünüm';
-  $('progress').style.width = state.goalN ? Math.round(done / state.goalN * 100) + '%' : '0%';
+function renderShelf(){
+ const groups={};state.books.forEach(b=>{const y=(b.end||b.start||today()).slice(0,4);(groups[y]??=[]).push(b)});
+ const years=Object.keys(groups).sort((a,b)=>b-a);$('shelfCount').textContent=state.books.length+' KİTAP';
+ $('emptyShelf').hidden=state.books.length>0;
+ $('shelfGroups').innerHTML=years.map(y=>'<div class="year-shelf"><div class="shelf-heading"><h3>'+y+'</h3><span>'+groups[y].length+' kitap</span></div><div class="shelf-books">'+groups[y].map((b,i)=>spine(b,i)).join('')+'<div class="shelf-board"></div></div></div>').join('');
 }
-
-$('goalInput').value = state.goal;
-$('goalInput').addEventListener('input', (e) => { state.goal = e.target.value; });
-$('goalInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitGoal(); });
-$('reserveBtn').addEventListener('click', () => submitGoal());
-document.querySelectorAll('.quick').forEach(b => b.addEventListener('click', () => { state.goal = b.dataset.n; $('goalInput').value = state.goal; }));
-$('viewBtn').addEventListener('click', () => scene.setWide(!state.wide));
-$('changeGoalBtn').addEventListener('click', () => {
-  state.phase = 'intro'; state.hover = null; state.wide = false;
-  scene.phase = 'intro'; scene.unfocus(); renderChrome();
-});
-$('timeToggle').addEventListener('click', () => { state.day = !state.day; scene.setDay(state.day); persist(); renderChrome(); });
-
-function submitGoal() {
-  const N = Math.max(1, Math.min(120, parseInt(state.goal, 10) || 0));
-  if (!N || !scene.renderer) return;
-  const books = {}; Object.keys(state.books).forEach(k => { if (+k < N) books[k] = state.books[k]; });
-  Object.assign(state, { goalN: N, goal: String(N), books, phase: 'shelf', wide: false });
-  $('goalInput').value = state.goal;
-  scene.setBooks(books); scene.reserve(N); scene.phase = 'shelf'; scene.wide = false; scene.focusZone(2.8);
-  persist(); renderChrome();
+function setView(v){
+ state.view=v;document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===v));
+ document.querySelectorAll('.view').forEach(n=>n.classList.toggle('active',n.id==='view-'+v));
+ const names={shelf:['Kitaplığım','SENİN RAFIN','Kitap koleksiyonun'],calendar:['Okuma takvimi','OKUMA GÜNLÜĞÜ','Okuma yolculuğun'],collection:['Tüm kitaplar','KOLEKSİYONUN','Kitaplarının tamamı'],years:['Yıllık arşiv','YILLARA GÖRE','Yıllık kitap rafların']};
+ $('pageTitle').textContent=names[v][0];$('sectionEyebrow').textContent=names[v][1];$('sectionTitle').textContent=names[v][2];
+ $('summary').hidden=v==='calendar';if(v==='calendar')renderCalendar();if(v==='collection')renderCollection();if(v==='years')renderYears();
 }
-
-// ───────────────────────────── catalogue card
-let previewQ = null;
-const queuePreview = () => {
-  if (previewQ) return;
-  previewQ = requestAnimationFrame(() => { previewQ = null; if (state.modal != null) scene.previewSlot(state.modal, { ...state.form }); });
-};
-
-function openSlot(i) {
-  const b = state.books[i];
-  state.form = { title: '', author: '', status: 'Okunuyor', start: today(), end: '', pages: '', current: '', rating: 0, notes: '', tags: [], color: SW[i % SW.length], cover: '', ...(b || {}) };
-  state.form.tags = [...(state.form.tags || [])];
-  state.modal = i; state.hover = null;
-  scene.modalOpen = true; scene.pickSlot(i);
-  renderHud();
-  // Let the book slide off the shelf before the card lands on top of it.
-  setTimeout(() => { if (state.modal === i) renderModal(); }, 420);
+function renderCalendar(){
+ const first=new Date(state.year,state.month,1),last=new Date(state.year,state.month+1,0);
+ $('monthTitle').textContent=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric'}).format(first);
+ const start=(first.getDay()+6)%7,days=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+ let html=days.map(d=>'<div class="weekday">'+d+'</div>').join('');
+ for(let i=0;i<start;i++)html+='<div class="day-cell muted"></div>';
+ for(let d=1;d<=last.getDate();d++){
+  const key=[state.year,String(state.month+1).padStart(2,'0'),String(d).padStart(2,'0')].join('-');
+  const events=state.books.filter(b=>(b.start&&b.end&&key>=b.start&&key<=b.end)||b.start===key||b.end===key);
+  html+='<div class="day-cell '+(key===today()?'today':'')+'"><span class="day-number">'+d+'</span>'+events.slice(0,2).map(b=>'<button class="calendar-event '+(b.end===key?'completed':'')+'" data-edit="'+b.id+'" title="'+esc(b.title)+'">'+esc(b.title)+'</button>').join('')+'</div>';
+ }
+ const cells=start+last.getDate();for(let i=cells;i<42;i++)html+='<div class="day-cell muted"></div>';
+ $('calendarGrid').innerHTML=html;
 }
-function closeModal({ keep } = {}) {
-  const i = state.modal; if (i == null) return;
-  state.modal = null; state.form = null; $('modalRoot').innerHTML = '';
-  scene.modalOpen = false; if (!keep) scene.restoreSlot(i); scene.returnSlot(i);
-  renderChrome();
+function renderCollection(){
+ const q=$('bookFilter').value.toLocaleLowerCase('tr-TR'),status=$('statusFilter').value,sort=$('sortBooks').value;
+ let books=state.books.filter(b=>(status==='all'||b.status===status)&&((b.title+' '+b.author).toLocaleLowerCase('tr-TR').includes(q)));
+ books.sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'tr'):sort==='date'?(b.end||'').localeCompare(a.end||''):b.createdAt.localeCompare(a.createdAt));
+ $('coverGrid').innerHTML=books.length?books.map(b=>'<button class="cover-item" data-edit="'+b.id+'"><div class="cover-art">'+bookCover(b)+'</div><b>'+esc(b.title)+'</b><small>'+esc(b.author||'Yazar belirtilmedi')+'</small><span class="status-pill '+b.status+'">'+statusName[b.status]+'</span></button>').join(''):'<div class="empty-state"><h3>Burada henüz kitap yok</h3><p>Aradığın filtreye uygun kitap bulunamadı.</p></div>';
 }
-function saveBook() {
-  const i = state.modal, f = { ...state.form };
-  if (!f.title.trim()) f.title = 'Başlıksız';
-  state.books = { ...state.books, [i]: f }; persist();
-  scene.setBooks(state.books); scene.fillSlot(i, f);
-  closeModal({ keep: true });
+function renderYears(){
+ const years=[...new Set(state.books.filter(b=>b.status==='read'&&b.end).map(b=>b.end.slice(0,4)))].sort((a,b)=>b-a);
+ $('yearShelves').innerHTML=years.length?years.map(y=>{const bs=state.books.filter(b=>b.status==='read'&&b.end?.startsWith(y));return '<div class="archive-year"><div class="archive-title"><h3>'+y+'</h3><span>'+bs.length+' kitap · '+bs.reduce((n,b)=>n+(+b.pages||0),0).toLocaleString('tr-TR')+' sayfa</span></div><div class="archive-covers">'+bs.map(b=>'<button data-edit="'+b.id+'" class="archive-cover">'+bookCover(b)+'<small>'+esc(b.title)+'</small></button>').join('')+'</div></div>'}).join(''):'<div class="empty-state"><h3>Yıllık rafların burada oluşacak</h3><p>Bir kitabı tamamlandı olarak işaretlediğinde bitirme yılına eklenir.</p></div>';
 }
-function removeBook() {
-  const i = state.modal, books = { ...state.books }; delete books[i];
-  state.books = books; persist(); scene.setBooks(books); scene.emptySlot(i);
-  closeModal({ keep: true });
+function renderAll(){renderSummary();renderShelf();if(state.view==='calendar')renderCalendar();if(state.view==='collection')renderCollection();if(state.view==='years')renderYears()}
+function openModal(book=null){
+ state.editing=book?.id||null;state.cover=book?.cover||'';
+ $('modalTitle').textContent=book?'Kitabı düzenle':'Kitap ekle';
+ $('bookTitle').value=book?.title||'';$('bookAuthor').value=book?.author||'';$('bookPages').value=book?.pages||'';$('bookHeight').value=book?.height||'';
+ $('bookStart').value=book?.start||'';$('bookEnd').value=book?.end||'';$('bookCurrent').value=book?.current||'';
+ $('bookStatus').value=book?.status||'want';$('bookNotes').value=book?.notes||'';
+ $('deleteBook').hidden=!book;$('searchResults').hidden=true;renderCoverPreview();$('modal').hidden=false;document.body.classList.add('modal-open');
 }
-
-const STAR = (on) => `<svg width="17" height="17" viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
-
-function renderModal() {
-  const f = state.form, i = state.modal, canRemove = !!state.books[i];
-  $('modalRoot').innerHTML = `
-  <div class="backdrop" data-act="backdrop">
-    <div class="card-c" role="dialog" aria-modal="true" aria-label="Kitap bilgi kartı">
-      <div class="card-head">
-        <span class="card-no">No. ${String(i + 1).padStart(2, '0')}</span>
-        <span class="card-kind">Kitap bilgi kartı</span>
-        <button class="btn btn-icon" data-act="close" style="width:28px;height:28px;" aria-label="Close"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
-      </div>
-      <div class="card-cover-col">
-        <div class="plate cover-plate" id="coverPlate"></div>
-        <label class="btn btn-secondary cover-btn">
-          <span id="coverLabel"></span>
-          <input type="file" accept="image/*" id="coverFile" style="display:none;">
-        </label>
-      </div>
-      <div class="card-fields">
-        <div class="f-row">
-          <span class="f-lab">Kitap adı</span>
-          <div class="title-wrap">
-            <input class="f-in f-title" id="fTitle" value="${esc(f.title)}" placeholder="Open Library'de kitap ara…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="suggest">
-            <span class="search-spin" id="spin" hidden></span>
-            <div class="suggest" id="suggest" role="listbox" hidden></div>
-          </div>
-        </div>
-        <div class="f-row">
-          <span class="f-lab">Yazar</span>
-          <input class="f-in f-author" id="fAuthor" value="${esc(f.author)}" placeholder="—">
-        </div>
-        <div class="f-row dates">
-          <span class="f-lab">Başlangıç</span>
-          <input class="f-in f-date" type="date" id="fStart" value="${esc(f.start)}">
-          <span class="f-lab">Bitiş</span>
-          <input class="f-in f-date" type="date" id="fEnd" value="${esc(f.end)}">
-        </div>
-        <div class="f-row pages">
-          <span class="f-lab">Sayfa</span>
-          <input class="f-in f-num" type="number" min="0" id="fCurrent" value="${esc(f.current)}" placeholder="0">
-          <span class="f-of">/</span>
-          <input class="f-in f-num" type="number" min="0" id="fPages" value="${esc(f.pages)}" placeholder="320">
-          <span class="f-pct" id="readPct"></span>
-        </div>
-        <div class="f-row">
-          <span class="f-lab">Durum</span>
-          <div class="statuses" id="statuses"></div>
-        </div>
-        <div class="f-row genre">
-          <span class="f-lab">Tür</span>
-          <div class="genres" id="genres"></div>
-        </div>
-        <div class="f-row rating">
-          <span class="f-lab">Puan</span>
-          <div class="stars" id="stars"></div>
-          <span></span>
-          <div class="swatches" id="swatches"></div>
-        </div>
-        <div class="f-row notes">
-          <span class="f-lab">Notlar</span>
-          <textarea class="f-notes" id="fNotes" rows="2" placeholder="Altını çizdiğin bir cümle…">${esc(f.notes)}</textarea>
-        </div>
-        <div class="card-actions">
-          ${canRemove ? '<button class="btn btn-ghost" data-act="remove" style="color:var(--color-accent-700);">Kitabı kaldır</button>' : ''}
-          <div class="grow"></div>
-          <button class="btn btn-secondary" data-act="close">İptal</button>
-          <button class="btn btn-primary" data-act="save">Rafa ekle</button>
-        </div>
-      </div>
-      <div class="card-hole"></div>
-    </div>
-  </div>`;
-  bindModal();
-  renderCardParts();
-  if (!f.title) $('fTitle').focus();
+function closeModal(){$('modal').hidden=true;document.body.classList.remove('modal-open');state.editing=null;state.cover=''}
+function renderCoverPreview(){$('coverPreview').innerHTML=state.cover?'<img src="'+esc(state.cover)+'" alt="Kitap kapağı">':'<div class="cover-placeholder">'+esc($('bookTitle').value||'FOLIO')+'</div>'}
+function saveBook(){
+ const title=$('bookTitle').value.trim();if(!title){toast('Kitap adını yazmalısın.');$('bookTitle').focus();return}
+ const start=$('bookStart').value,end=$('bookEnd').value,pages=Number($('bookPages').value)||0,current=Number($('bookCurrent').value)||0;
+ const status=$('bookStatus').value;
+ const book={id:state.editing||crypto.randomUUID(),title,author:$('bookAuthor').value.trim(),pages,height:Number($('bookHeight').value)||null,current:Math.min(current,pages||current),start,end,status,notes:$('bookNotes').value.trim(),cover:state.cover,createdAt:state.editing?(state.books.find(b=>b.id===state.editing)?.createdAt||new Date().toISOString()):new Date().toISOString()};
+ if(status==='read'&&!book.end)book.end=today();
+ if(state.editing)state.books=state.books.map(b=>b.id===state.editing?book:b);else state.books.push(book);
+ save();closeModal();renderAll();toast('Kitaplığın güncellendi.');
 }
-
-function renderCardParts() {
-  const f = state.form;
-  // The drawn cover always sits underneath, so a slow or missing photo never leaves a blank plate.
-  $('coverPlate').innerHTML = `<div class="cover-blank" style="background:${esc(f.color)}"><span class="t">${esc(f.title || 'Kitap adı')}</span><span class="a">${esc(f.author || 'Yazar')}</span></div>`
-    + (f.cover ? `<img src="${esc(f.cover)}" alt="" onerror="this.remove()">` : '');
-  $('coverLabel').textContent = f.cover ? 'Kapağı değiştir' : 'Kapak yükle';
-  const cur = parseFloat(f.current) || 0, tot = parseFloat(f.pages) || 0;
-  $('readPct').textContent = tot > 0 ? Math.min(100, Math.round(cur / tot * 100)) + '%' : '0%';
-  $('statuses').innerHTML = STATUSES.map(l => `<button class="${f.status === l ? 'on' : ''}" data-status="${l}">${l}</button>`).join('');
-  const tags = f.tags || [], allG = [...GENRES, ...tags.filter(t => !GENRES.includes(t))];
-  $('genres').innerHTML = allG.map(g => `<button class="${tags.includes(g) ? 'on' : ''}" data-genre="${esc(g)}">${esc(g)}</button>`).join('');
-  $('stars').innerHTML = [1, 2, 3, 4, 5].map(n => `<button data-star="${n}" aria-label="${n} yıldız">${STAR((f.rating || 0) >= n)}</button>`).join('');
-  $('swatches').innerHTML = SW.map(c => `<button class="${f.color === c ? 'on' : ''}" data-color="${c}" style="background:${c}" aria-label="Spine colour ${c}"></button>`).join('');
+function deleteBook(){if(!state.editing)return;state.books=state.books.filter(b=>b.id!==state.editing);save();closeModal();renderAll();toast('Kitap kaldırıldı.')}
+let searchTimer=null,searchAbort=null;
+async function searchBooks(q){
+ if(searchAbort)searchAbort.abort();searchAbort=new AbortController();
+ $('searchResults').hidden=false;$('searchResults').innerHTML='<div class="search-loading">Kitaplar aranıyor…</div>';
+ try{
+  const url='https://openlibrary.org/search.json?title='+encodeURIComponent(q)+'&limit=7&fields=key,title,author_name,first_publish_year,cover_i,number_of_pages_median';
+  const r=await fetch(url,{signal:searchAbort.signal});if(!r.ok)throw Error('search');
+  const data=await r.json();const docs=data.docs||[];
+  $('searchResults').innerHTML=docs.length?docs.map((d,i)=>'<button type="button" class="result-row" data-result="'+i+'">'+(d.cover_i?'<img src="https://covers.openlibrary.org/b/id/'+d.cover_i+'-S.jpg" alt="">':'<span class="result-no-cover">▤</span>')+'<span><b>'+esc(d.title)+'</b><small>'+esc((d.author_name||[]).slice(0,2).join(', '))+(d.first_publish_year?' · '+d.first_publish_year:'')+'</small></span></button>').join(''):'<div class="search-loading">Sonuç bulunamadı. Bilgileri kendin girebilirsin.</div>';
+  $('searchResults').dataset.results=JSON.stringify(docs);
+ }catch(e){if(e.name!=='AbortError')$('searchResults').innerHTML='<div class="search-loading">Arama şu anda yapılamıyor. Bilgileri elle girebilirsin.</div>'}
 }
-
-function setField(k, v, { preview = false } = {}) {
-  state.form[k] = v;
-  renderCardParts();
-  if (preview) queuePreview();
+function chooseResult(i){
+ const docs=JSON.parse($('searchResults').dataset.results||'[]'),d=docs[i];if(!d)return;
+ $('bookTitle').value=d.title||'';$('bookAuthor').value=(d.author_name||[]).slice(0,2).join(', ');
+ if(d.number_of_pages_median)$('bookPages').value=d.number_of_pages_median;
+ state.cover=d.cover_i?'https://covers.openlibrary.org/b/id/'+d.cover_i+'-L.jpg':'';
+ renderCoverPreview();$('searchResults').hidden=true;
 }
-
-function bindModal() {
-  const root = $('modalRoot');
-  root.querySelector('.backdrop').addEventListener('click', (e) => { if (e.target.dataset.act === 'backdrop') closeModal(); });
-  root.addEventListener('click', onCardClick);
-  const text = (id, k, preview) => $(id).addEventListener('input', (e) => { state.form[k] = e.target.value; if (k === 'title' || k === 'author' || k === 'current' || k === 'pages') renderCardParts(); if (preview) queuePreview(); });
-  text('fAuthor', 'author', true); text('fStart', 'start'); text('fEnd', 'end');
-  text('fCurrent', 'current'); text('fPages', 'pages'); text('fNotes', 'notes');
-  $('fTitle').addEventListener('input', (e) => { state.form.title = e.target.value; renderCardParts(); queuePreview(); scheduleSearch(); });
-  $('fTitle').addEventListener('keydown', onTitleKey);
-  $('fTitle').addEventListener('blur', () => setTimeout(hideSuggest, 150));
-  $('coverFile').addEventListener('change', onCoverFile);
-}
-
-function onCardClick(e) {
-  const t = e.target.closest('button'); if (!t) return;
-  const d = t.dataset, f = state.form;
-  if (d.act === 'close') return closeModal();
-  if (d.act === 'save') return saveBook();
-  if (d.act === 'remove') return removeBook();
-  if (d.status) {
-    if (d.status === 'Okundu' && !f.end) { f.end = today(); $('fEnd').value = f.end; }
-    return setField('status', d.status);
-  }
-  if (d.genre) { const tags = f.tags || []; return setField('tags', tags.includes(d.genre) ? tags.filter(x => x !== d.genre) : [...tags, d.genre]); }
-  if (d.star) { const n = +d.star; return setField('rating', f.rating === n ? 0 : n); }
-  if (d.color) return setField('color', d.color, { preview: true });
-  if (d.pick != null) return applyResult(+d.pick);
-}
-
-function onCoverFile(e) {
-  const file = e.target.files && e.target.files[0]; if (!file) return;
-  const rd = new FileReader();
-  rd.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const sc = Math.min(1, 520 / img.width), c = document.createElement('canvas');
-      c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      const url = c.toDataURL('image/jpeg', .85);
-      coverColor(url).then(col => { if (!state.form) return; state.form.cover = url; if (col) state.form.color = col; renderCardParts(); queuePreview(); });
-    };
-    img.src = rd.result;
-  };
-  rd.readAsDataURL(file);
-}
-
-// ───────────────────────────── Open Library search in the Title field
-let searchT = null, searchCtl = null, results = [], active = -1;
-function scheduleSearch() {
-  clearTimeout(searchT);
-  const q = state.form.title.trim();
-  if (q.length < 3) { hideSuggest(); return; }
-  searchT = setTimeout(() => runSearch(q), 350);
-}
-async function runSearch(q) {
-  if (searchCtl) searchCtl.abort();
-  searchCtl = new AbortController();
-  $('spin').hidden = false;
-  try {
-    results = await searchBooks(q, { signal: searchCtl.signal });
-    active = -1; showSuggest();
-  } catch (e) {
-    if (e.name !== 'AbortError') { results = []; showSuggest('Open Library’ye şu anda ulaşılamıyor. Kitap bilgilerini kendin girebilirsin.'); }
-  } finally { if ($('spin')) $('spin').hidden = true; }
-}
-function showSuggest(msg) {
-  const el = $('suggest'); if (!el || state.modal == null) return;
-  el.innerHTML = msg ? `<div class="s-empty">${esc(msg)}</div>`
-    : results.length ? results.map((r, k) => `
-      <button type="button" role="option" data-pick="${k}" class="${k === active ? 'active' : ''}" onmousedown="event.preventDefault()">
-        ${r.thumb ? `<img class="thumb" src="${esc(r.thumb)}" alt="" loading="lazy">` : '<span class="thumb"></span>'}
-        <span style="min-width:0"><div class="s-t">${esc(r.title)}</div><div class="s-a">${esc(r.author || 'Bilinmeyen yazar')}</div></span>
-        <span class="s-y">${esc(r.year)}</span>
-      </button>`).join('') + '<div class="s-foot">Open Library’den</div>'
-      : '<div class="s-empty">Eşleşme bulunamadı. Aramaya devam et veya bilgileri kendin doldur.</div>';
-  el.hidden = false; $('fTitle').setAttribute('aria-expanded', 'true');
-}
-function hideSuggest() {
-  clearTimeout(searchT); if (searchCtl) searchCtl.abort();
-  const el = $('suggest'); if (el) { el.hidden = true; el.innerHTML = ''; }
-  if ($('fTitle')) $('fTitle').setAttribute('aria-expanded', 'false');
-  if ($('spin')) $('spin').hidden = true;
-}
-function onTitleKey(e) {
-  const open = !$('suggest').hidden && results.length;
-  if (e.key === 'ArrowDown' && open) { e.preventDefault(); active = (active + 1) % results.length; showSuggest(); }
-  else if (e.key === 'ArrowUp' && open) { e.preventDefault(); active = (active - 1 + results.length) % results.length; showSuggest(); }
-  else if (e.key === 'Enter' && open && active >= 0) { e.preventDefault(); applyResult(active); }
-  else if (e.key === 'Escape' && !$('suggest').hidden) { e.stopPropagation(); hideSuggest(); }
-}
-function applyResult(k) {
-  const r = results[k]; if (!r || !state.form) return;
-  const f = state.form;
-  Object.assign(f, { title: r.title, author: r.author, olKey: r.key });
-  if (r.pages) f.pages = String(r.pages);
-  if (r.cover) f.cover = r.cover;
-  if (r.genres.length) f.tags = [...new Set([...(f.tags || []), ...r.genres])];
-  $('fTitle').value = f.title; $('fAuthor').value = f.author; $('fPages').value = f.pages;
-  hideSuggest(); renderCardParts(); queuePreview();
-  if (r.cover) coverColor(r.cover).then(col => { if (col && state.form && state.form.cover === r.cover) { state.form.color = col; renderCardParts(); queuePreview(); } });
-}
-
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.modal != null) closeModal(); });
-
-// ───────────────────────────── boot
-scene.day = state.day;
-scene.init({ goalN: state.goalN, books: state.books }).then(() => {
-  $('loading').hidden = true;
-  if (state.goalN > 0) state.phase = 'shelf';
-  renderChrome();
-}).catch((err) => {
-  console.error(err);
-  $('loading').textContent = 'Kitaplık açılamadı — tarayıcında WebGL desteği bulunmuyor olabilir.';
-});
+document.querySelectorAll('.nav-item').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+$('addBook').onclick=()=>openModal();$('emptyAdd').onclick=()=>openModal();$('searchOpen').onclick=()=>{setView('collection');$('bookFilter').focus()};
+$('closeModal').onclick=closeModal;$('cancelModal').onclick=closeModal;$('saveBook').onclick=saveBook;$('deleteBook').onclick=deleteBook;
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
+$('bookTitle').addEventListener('input',()=>{renderCoverPreview();clearTimeout(searchTimer);const q=$('bookTitle').value.trim();if(q.length>=3)searchTimer=setTimeout(()=>searchBooks(q),400);else $('searchResults').hidden=true});
+$('searchResults').addEventListener('click',e=>{const b=e.target.closest('[data-result]');if(b)chooseResult(+b.dataset.result)});
+$('coverUpload').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{state.cover=rd.result;renderCoverPreview()};rd.readAsDataURL(f)});
+$('bookStatus').addEventListener('change',e=>{if(e.target.value==='read'&&!$('bookEnd').value)$('bookEnd').value=today();if(e.target.value==='reading'&&!$('bookStart').value)$('bookStart').value=today()});
+$('bookStart').addEventListener('change',()=>{if(!$('bookEnd').value&&$('bookStatus').value==='want')$('bookStatus').value='reading'});
+$('bookEnd').addEventListener('change',()=>{if($('bookEnd').value)$('bookStatus').value='read'});
+$('prevMonth').onclick=()=>{state.month--;if(state.month<0){state.month=11;state.year--}renderCalendar()};
+$('nextMonth').onclick=()=>{state.month++;if(state.month>11){state.month=0;state.year++}renderCalendar()};
+$('todayBtn').onclick=()=>{state.month=new Date().getMonth();state.year=new Date().getFullYear();renderCalendar()};
+$('bookFilter').addEventListener('input',renderCollection);$('statusFilter').onchange=renderCollection;$('sortBooks').onchange=renderCollection;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b){const book=state.books.find(x=>x.id===b.dataset.edit);if(book)openModal(book)}});
+$('editGoal').onclick=()=>{const n=prompt('Bu yıl kaç kitap okumak istiyorsun?',state.goal);if(n!==null){state.goal=Math.max(1,Math.min(365,parseInt(n,10)||state.goal));save();renderSummary();toast('Okuma hedefin güncellendi.')}};
+$('todayLabel').textContent=new Intl.DateTimeFormat('tr-TR',{weekday:'long',day:'numeric',month:'long'}).format(new Date()).toLocaleUpperCase('tr-TR');
+let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('installBtn').hidden=false});
+$('installBtn').onclick=async()=>{if(!installPrompt){toast('Tarayıcı menüsünden Ana ekrana ekle seçeneğini kullan.');return}installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$('installBtn').hidden=true};
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+renderAll();
