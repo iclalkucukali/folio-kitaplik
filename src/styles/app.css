@@ -66,3 +66,16 @@
  .top::before{right:calc(50% + 88px)}
  .top::after{left:calc(50% + 88px)}
 }
+
+/* Lilac meadow illustration and breezy floating petals */
+.lilac-meadow{position:relative;width:calc(100% + 108px);margin:34px -54px 0;overflow:hidden;line-height:0;isolation:isolate}
+.lilac-meadow img{display:block;width:100%;height:auto;clip-path:inset(16% 0 0 0);margin-top:-16%;margin-bottom:-16%;animation:meadow-breeze 8s ease-in-out infinite;transform-origin:50% 100%}
+.meadow-petal{position:absolute;z-index:2;color:#ad7dbb;text-shadow:0 1px 3px #fff9;font-size:20px;line-height:1;opacity:0;pointer-events:none;animation:petal-drift 9s linear infinite}
+.petal-a{left:12%;top:26%;animation-delay:-1s}.petal-b{left:36%;top:18%;font-size:15px;animation-delay:-5s}.petal-c{left:58%;top:32%;font-size:18px;animation-delay:-3s}.petal-d{left:77%;top:22%;animation-delay:-7s}.petal-e{left:91%;top:42%;font-size:14px;animation-delay:-2s}
+@keyframes meadow-breeze{0%,100%{transform:translateX(0) skewX(0)}50%{transform:translateX(2px) skewX(.12deg)}}
+@keyframes petal-drift{0%{opacity:0;transform:translate3d(0,-10px,0) rotate(0deg)}12%{opacity:.7}70%{opacity:.65}100%{opacity:0;transform:translate3d(75px,100px,0) rotate(210deg)}}
+.garden-sound{position:fixed;z-index:9;top:14px;left:14px;right:auto;bottom:auto;width:44px;height:44px;border-radius:50%;border:1px solid #d9c7df;background:#f7effa;color:#876494;box-shadow:0 3px 12px #6d4b7820;display:grid;place-items:center;padding:0}
+.garden-sound .sound-icon{font-size:23px;line-height:1}.garden-sound[aria-pressed="true"]{background:#9675aa;color:white}
+@media(max-width:700px){.lilac-meadow{width:calc(100% + 34px);margin:26px -17px 0}.garden-sound{top:12px;left:12px;width:40px;height:40px}}
+@media(max-width:390px){.garden-sound{top:9px;left:9px;width:38px;height:38px}}
+@media(prefers-reduced-motion:reduce){.lilac-meadow img,.meadow-petal{animation:none!important}}
