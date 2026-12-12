@@ -79,3 +79,98 @@
 @media(max-width:700px){.lilac-meadow{width:calc(100% + 34px);margin:26px -17px 0}.garden-sound{top:12px;left:12px;width:40px;height:40px}}
 @media(max-width:390px){.garden-sound{top:9px;left:9px;width:38px;height:38px}}
 @media(prefers-reduced-motion:reduce){.lilac-meadow img,.meadow-petal{animation:none!important}}
+
+
+/* Approved Lilac home-screen composition */
+:root{--ink:#493044;--muted:#8e7e8b;--line:#e8d9e2;--paper:#fff9fb;--soft:#f3e7ef;--green:#a97cad;--green-dark:#835d88}
+body{background:#fff8fa;color:var(--ink)}
+.app{max-width:980px;padding:0 28px}
+.top{height:350px;position:relative;display:block;border:0;overflow:visible}
+.top::before,.top::after{top:145px;background:#cdb8c7;height:1px}
+.top::before{left:0;right:calc(50% + 165px)}
+.top::after{left:calc(50% + 165px);right:0}
+.logo{position:absolute;left:50%;top:0;transform:translateX(-50%);width:300px;height:270px;display:flex;align-items:center;justify-content:center;padding:0;background:transparent;z-index:2}
+.brand-logo{width:270px;height:270px;max-width:100%;max-height:100%;object-fit:contain;aspect-ratio:1}
+.add.top-add{position:absolute;right:0;top:18px;z-index:4;padding:14px 20px;border-radius:13px;font-size:15px;background:#9872a3}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:76px;display:grid;grid-template-columns:repeat(3,1fr);align-items:stretch;gap:0;background:#fbf3f7;border:1px solid #e3d3df;border-radius:40px;box-shadow:0 3px 9px #5b36500d;padding:4px;z-index:3}
+.tab{display:flex;align-items:center;justify-content:center;gap:12px;font-size:18px;color:#766779;border:0;border-radius:35px;padding:0 8px;white-space:nowrap}
+.tab+ .tab{border-left:1px solid #d9c7d5;border-radius:0}
+.tab svg{width:34px;height:34px;fill:none;stroke:#936c94;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+.tab.active{background:#f0e3ed;color:#4c334a;font-weight:700}
+.tab.active:after{height:4px;bottom:-4px;left:12%;right:12%;border-radius:5px;background:#9b6f9e}
+.welcome{display:block;padding:48px 0 34px;border-bottom:1px solid var(--line)}
+.welcome h1{font-size:46px;color:#482e45}
+.sub{font-size:18px;margin-top:14px;color:#837681}
+.eyebrow{font-size:13px;letter-spacing:2.5px;color:#967f91;margin-bottom:18px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;margin-top:48px;align-items:center}
+.stats div{display:grid;grid-template-columns:52px auto;grid-template-rows:auto auto;align-items:center;justify-content:center;column-gap:10px}
+.stats div svg{grid-row:1/3;width:43px;height:43px;fill:none;stroke:#a47da4;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.stats b{font-size:34px;color:#4c3048}
+.stats span{font-size:16px;color:#7e707c}
+.stats i{height:58px;background:#e5d7e2}
+.view{padding:38px 0 44px}
+.section-head{margin-bottom:26px}
+.section-head h2{font-size:38px;color:#4b3047}
+.count{font-size:14px;letter-spacing:1.5px}
+.empty{border:1.5px dashed #c9a9c5;border-radius:24px;padding:52px 24px 38px;margin-top:42px;background:#fffafd;text-align:center}
+.empty-icon{width:78px;height:78px;font-size:48px;color:#946d98;background:#f1e3ef;margin-bottom:18px}
+.empty h3{font-size:32px;color:#4b3047;margin-bottom:10px}
+.empty p{font-size:18px;line-height:1.55;color:#857782;margin:0 auto 26px;max-width:500px}
+.empty .add{font-size:19px;padding:17px 35px;border-radius:14px}
+.lilac-meadow{width:calc(100% + 56px);margin:34px -28px 0;min-height:160px}
+.lilac-meadow img{width:100%;height:auto;display:block;clip-path:inset(16% 0 0 0);margin-top:-16%;margin-bottom:-16%;animation:meadow-breeze 8s ease-in-out infinite}
+.garden-sound{top:18px;left:18px;width:58px;height:58px;background:#f4e8f1;border-color:#d9c3d5;color:#916a99}
+.garden-sound .sound-icon{font-size:29px}
+footer{display:none}
+@media(max-width:700px){
+ .app{padding:0 20px}
+ .top{height:344px}
+ .top::before,.top::after{top:144px}
+ .top::before{right:calc(50% + 151px)}
+ .top::after{left:calc(50% + 151px)}
+ .logo{width:286px;height:272px}
+ .brand-logo{width:270px;height:270px}
+ .add.top-add{top:18px;right:0;padding:12px 17px;font-size:14px}
+ .tabs{height:72px;bottom:0}
+ .tab{font-size:16px;gap:8px}
+ .tab svg{width:30px;height:30px}
+ .welcome{padding:42px 0 30px}
+ .welcome h1{font-size:42px}
+ .sub{font-size:17px}
+ .stats{margin-top:42px}
+ .stats div{grid-template-columns:40px auto;column-gap:7px}
+ .stats div svg{width:34px;height:34px}
+ .stats b{font-size:30px}
+ .stats span{font-size:14px}
+ .section-head h2{font-size:34px}
+ .empty{padding:44px 20px 34px;margin-top:36px}
+ .empty h3{font-size:28px}
+ .empty p{font-size:16px}
+ .lilac-meadow{width:calc(100% + 40px);margin:26px -20px 0}
+ .garden-sound{width:52px;height:52px;top:14px;left:14px}
+}
+@media(max-width:390px){
+ .app{padding:0 16px}
+ .top{height:318px}
+ .top::before,.top::after{top:136px}
+ .top::before{right:calc(50% + 132px)}
+ .top::after{left:calc(50% + 132px)}
+ .logo{width:258px;height:252px}
+ .brand-logo{width:250px;height:250px}
+ .add.top-add{padding:10px 12px;font-size:12px}
+ .tabs{height:66px}
+ .tab{font-size:13px;gap:5px}
+ .tab svg{width:24px;height:24px}
+ .welcome h1{font-size:37px}
+ .sub{font-size:15px}
+ .stats div{grid-template-columns:30px auto;column-gap:5px}
+ .stats div svg{width:27px;height:27px}
+ .stats b{font-size:26px}
+ .stats span{font-size:12px}
+ .section-head h2{font-size:30px}
+ .empty h3{font-size:24px}
+ .empty p{font-size:14px}
+ .empty .add{font-size:16px;padding:14px 22px}
+ .lilac-meadow{width:calc(100% + 32px);margin-left:-16px;margin-right:-16px}
+ .garden-sound{width:44px;height:44px;top:10px;left:10px}
+}
