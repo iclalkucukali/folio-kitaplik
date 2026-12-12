@@ -74,13 +74,30 @@ async function show3DBook(book){
 $('viewerClose').onclick=()=>$('bookViewer').hidden=true;
 
 
-let scanStream=null;
+let scanStream=null,scanTarget='cover';
+const scanFaceInfo={
+ cover:['Ön kapak','Kitabın ön kapağını dik tutup çerçevenin içine yerleştir.','2/3'],
+ spine:['Sırt','Kitabı yan çevir; sırt yazısı tamamen görünsün.','1/3'],
+ edge:['Sayfa kenarı','Kapalı kitabın sayfa blok kenarını karşıdan çek.','1/3'],
+ back:['Arka kapak','Arka kapağı dik tutup çerçevenin içine yerleştir.','2/3'],
+ top:['Üst yüz','Kitabı yatay tutup üst kenarını tara.','3/1'],
+ bottom:['Alt yüz','Kitabı yatay tutup alt kenarını tara.','3/1']
+};
+function chooseScanFace(face){
+ scanTarget=face;
+ const [title,hint,ratio]=scanFaceInfo[face];
+ $('scanFaceTitle').textContent=title;$('scanFaceHint').textContent=hint;
+ $('cameraFrame').className='camera-frame face-'+face;
+ document.querySelectorAll('[data-scan-face]').forEach(b=>b.classList.toggle('selected',b.dataset.scanFace===face));
+ $('captureCover').textContent=title+' tara';
+}
 async function openCoverScanner(){
  try{
+  scanTarget='cover';chooseScanFace('cover');
   const video=$('scanVideo');
   scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
   video.srcObject=scanStream;await video.play();$('scanCamera').hidden=false;
- }catch{toast('Kamera açılamadı. Kamera iznini ver veya Kapak fotoğrafı alanını kullan.')}
+ }catch{toast('Kamera açılamadı. Kamera iznini ver veya fotoğrafları galeriden seç.')}
 }
 function closeCoverScanner(){
  if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}
@@ -88,17 +105,22 @@ function closeCoverScanner(){
 }
 $('startCoverScan').addEventListener('click',openCoverScanner);
 $('scanCameraClose').addEventListener('click',closeCoverScanner);
+document.querySelectorAll('[data-scan-face]').forEach(b=>b.addEventListener('click',()=>chooseScanFace(b.dataset.scanFace)));
 $('captureCover').addEventListener('click',()=>{
  const v=$('scanVideo');if(!v.videoWidth){toast('Kamera hazır değil.');return}
- // Crop to the portrait guide: only the book area inside the frame is retained.
- const vw=v.videoWidth,vh=v.videoHeight,ratio=2/3;
- let cw=Math.min(vw*.90,vh*.90*ratio),ch=cw/ratio;
- if(ch>vh*.90){ch=vh*.90;cw=ch*ratio}
+ const ratio=scanFaceInfo[scanTarget][2].split('/').map(Number).reduce((a,b)=>a/b);
+ const vw=v.videoWidth,vh=v.videoHeight;
+ let cw,ch;
+ if(vw/vh>ratio){ch=vh*.82;cw=ch*ratio}else{cw=vw*.82;ch=cw/ratio}
+ if(cw>vw){cw=vw*.9;ch=cw/ratio}if(ch>vh){ch=vh*.9;cw=ch*ratio}
  const sx=(vw-cw)/2,sy=(vh-ch)/2,canvas=document.createElement('canvas');
- canvas.width=900;canvas.height=1350;
- canvas.getContext('2d').drawImage(v,sx,sy,cw,ch,0,0,900,1350);
- state.photos.cover=canvas.toDataURL('image/jpeg',.88);
- renderPhotoTiles();$('coverUrl').value='';preview();closeCoverScanner();toast('Kapak çerçeveye göre kırpıldı.');
+ canvas.width=900;canvas.height=Math.round(900/ratio);
+ canvas.getContext('2d').drawImage(v,sx,sy,cw,ch,0,0,canvas.width,canvas.height);
+ state.photos[scanTarget]=canvas.toDataURL('image/jpeg',.9);
+ renderPhotoTiles();
+ const order=['cover','spine','edge','back','top','bottom'],next=order.find(k=>!state.photos[k]);
+ if(next){chooseScanFace(next);toast(scanFaceInfo[scanTarget][0]+' kaydedildi. Sıradaki yüzü tara.')}
+ else{closeCoverScanner();toast('Altı yüz de tarandı. 3D kitabın hazır.')}
 });
 $('viewerEdit').addEventListener('click',()=>{
  if(!activeViewerBook)return;
