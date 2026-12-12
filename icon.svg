@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<rect width="128" height="128" rx="30" fill="#f4edf8"/>
-<circle cx="64" cy="64" r="54" fill="none" stroke="#b99bc9" stroke-width="2"/>
-<path d="M26 77 Q45 66 63 79 Q82 66 102 77 L102 96 Q82 85 63 98 Q45 85 26 96Z" fill="#fffaff" stroke="#8f6fa1" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M64 79V98 M32 82Q47 76 58 84 M70 84Q83 76 96 82" fill="none" stroke="#c3a7d0" stroke-width="2"/>
-<text x="64" y="69" text-anchor="middle" fill="#765783" font-family="cursive" font-size="54" font-style="italic">L</text>
-<path d="M91 65 C98 52 97 40 108 31 M99 49 C89 43 90 34 95 30 C104 34 105 42 99 49 M102 39 C104 29 112 26 117 30 C116 38 110 42 102 39" fill="none" stroke="#a987b8" stroke-width="2"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520">
+<defs><linearGradient id="petal" x2="1" y2="1"><stop stop-color="#ead9ef"/><stop offset="1" stop-color="#b58bbd"/></linearGradient></defs>
+<circle cx="260" cy="260" r="238" fill="none" stroke="#b99abc" stroke-width="4"/>
+<text x="260" y="250" text-anchor="middle" fill="#765783" font-family="cursive" font-size="145" font-style="italic">Lilac</text>
+<g fill="none" stroke="#a987b8" stroke-width="5" stroke-linecap="round"><path d="M105 325 Q260 275 415 325 M110 341 Q260 300 410 341"/><path d="M260 306v39 M120 327q70 -22 135 4 M265 331q65 -26 135 -4"/></g>
+<g fill="url(#petal)" stroke="#a987b8" stroke-width="2"><ellipse cx="405" cy="188" rx="18" ry="29" transform="rotate(-28 405 188)"/><ellipse cx="432" cy="160" rx="18" ry="29" transform="rotate(18 432 160)"/><ellipse cx="445" cy="205" rx="18" ry="29" transform="rotate(48 445 205)"/><ellipse cx="390" cy="222" rx="18" ry="29" transform="rotate(-48 390 222)"/><ellipse cx="421" cy="236" rx="18" ry="29" transform="rotate(22 421 236)"/></g>
+<path d="M414 140q-5 65-34 119m36-82q-27-27-48-23m57 15q27-29 44-26" fill="none" stroke="#91a27d" stroke-width="4" stroke-linecap="round"/>
+<text x="260" y="390" text-anchor="middle" fill="#9b83a6" font-family="Arial,sans-serif" font-size="18" letter-spacing="6">KİŞİSEL KİTAPLIĞIM</text></svg>
