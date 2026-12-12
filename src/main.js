@@ -13,10 +13,10 @@ function renderCollection(){const q=$('filter').value.toLocaleLowerCase('tr-TR')
 function renderCalendar(){const first=new Date(state.year,state.month,1),last=new Date(state.year,state.month+1,0);$('month').textContent=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric'}).format(first);let h=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(d=>'<div class="weekday">'+d+'</div>').join('');const offset=(first.getDay()+6)%7;for(let i=0;i<offset;i++)h+='<div class="day muted"></div>';for(let n=1;n<=last.getDate();n++){const key=state.year+'-'+String(state.month+1).padStart(2,'0')+'-'+String(n).padStart(2,'0');const books=state.books.filter(b=>(b.start&&b.end&&key>=b.start&&key<=b.end)||b.start===key||b.end===key);h+='<div class="day '+(key===today()?'today':'')+'"><span class="day-num">'+n+'</span>'+books.slice(0,2).map(b=>'<button class="event '+(b.end===key?'finish':'')+'" data-edit="'+b.id+'" title="'+esc(b.title)+'">'+esc(b.title)+'</button>').join('')+'</div>'}for(let i=offset+last.getDate();i<42;i++)h+='<div class="day muted"></div>';$('calendar').innerHTML=h}
 function render(){renderStats();renderShelf();if(state.view==='calendar')renderCalendar();if(state.view==='collection')renderCollection()}
 function view(v){state.view=v;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===v+'View'));$('heading').textContent=v==='shelf'?'Kitaplığım':v==='calendar'?'Okuma takvimi':'Kitaplarım';$('subheading').textContent=v==='shelf'?'Kitaplarını ekle, rafında kapaklarıyla gör.':v==='calendar'?'Başladığın ve bitirdiğin günleri takip et.':'Koleksiyonundaki bütün kitaplar.';render()}
-function openBook(b){state.editing=b?.id||null;state.photos={...(b?.photos||{})};renderPhotoTiles();$('modalTitle').textContent=b?'Kitabı düzenle':'Yeni kitap';$('title').value=b?.title||'';$('author').value=b?.author||'';$('totalPages').value=b?.pages||'';$('height').value=b?.height||'';$('start').value=b?.start||'';$('end').value=b?.end||'';$('current').value=b?.current||'';$('status').value=b?.status||'want';$('coverUrl').value=b?.cover||'';$('notes').value=b?.notes||'';$('delete').hidden=!b;$('results').hidden=true;preview();$('modal').hidden=false}
+function openBook(b){state.editing=b?.id||null;state.photos={...(b?.photos||{})};renderPhotoTiles();$('modalTitle').textContent=b?'Kitabı düzenle':'Yeni kitap';$('title').value=b?.title||'';$('author').value=b?.author||'';$('totalPages').value=b?.pages||'';$('height').value=b?.height||'';$('start').value=b?.start||'';$('end').value=b?.end||'';$('current').value=b?.current||'';$('status').value=b?.status||'want';$('orientation').value=b?.orientation||'upright';$('coverUrl').value=b?.cover||'';$('notes').value=b?.notes||'';$('delete').hidden=!b;$('results').hidden=true;preview();$('modal').hidden=false}
 function close(){ $('modal').hidden=true;state.editing=null}
 function preview(){const url=$('coverUrl').value.trim();$('preview').innerHTML=url?'<img src="'+esc(url)+'" alt="Kapak önizlemesi">':'<span>Kapak önizlemesi</span>'}
-function saveBook(){const title=$('title').value.trim();if(!title){toast('Kitap adını yazmalısın.');return}const pages=Number($('totalPages').value)||0;const b={id:state.editing||crypto.randomUUID(),photos:{...state.photos},title,author:$('author').value.trim(),pages,height:Number($('height').value)||null,start:$('start').value,end:$('end').value,current:Math.min(Number($('current').value)||0,pages||Infinity),status:$('status').value,cover:$('coverUrl').value.trim(),notes:$('notes').value.trim(),added:state.books.find(x=>x.id===state.editing)?.added||today()};if(b.status==='read'&&!b.end)b.end=today();if(state.editing)state.books=state.books.map(x=>x.id===state.editing?b:x);else state.books.push(b);save();close();render();toast('Kitabın kitaplığa eklendi.')}
+function saveBook(){const title=$('title').value.trim();if(!title){toast('Kitap adını yazmalısın.');return}const pages=Number($('totalPages').value)||0;const b={id:state.editing||crypto.randomUUID(),photos:{...state.photos},title,author:$('author').value.trim(),pages,height:Number($('height').value)||null,start:$('start').value,end:$('end').value,current:Math.min(Number($('current').value)||0,pages||Infinity),status:$('status').value,orientation:$('orientation').value,cover:$('coverUrl').value.trim(),notes:$('notes').value.trim(),added:state.books.find(x=>x.id===state.editing)?.added||today()};if(b.status==='read'&&!b.end)b.end=today();if(state.editing)state.books=state.books.map(x=>x.id===state.editing?b:x);else state.books.push(b);save();close();render();toast('Kitabın kitaplığa eklendi.')}
 function deleteBook(){if(!state.editing)return;state.books=state.books.filter(b=>b.id!==state.editing);save();close();render();toast('Kitap kaldırıldı.')}
 async function search(q){
  $('results').hidden=false;$('results').innerHTML='<div class="result">Türkçe kitaplar ve çeviri baskılar aranıyor…</div>';
@@ -53,7 +53,7 @@ function compressPhoto(file){return new Promise((resolve,reject)=>{const reader=
 let editSource=null,editFace='cover',editFromCamera=false,editCorners=[[80,80],[920,80],[920,920],[80,920]],editImage=null;
 function drawEditCorners(){
  $('photoEditPoly').setAttribute('points',editCorners.map(p=>p.join(',')).join(' '));
- $('photoEditHandles').innerHTML=editCorners.map((p,i)=>'<circle class="photo-edit-handle" data-corner="'+i+'" cx="'+p[0]+'" cy="'+p[1]+'" r="27"></circle>').join('');
+ $('photoEditHandles').innerHTML=editCorners.map((p,i)=>'<circle class="photo-edit-handle" data-corner="'+i+'" cx="'+p[0]+'" cy="'+p[1]+'" r="38"></circle>').join('');
 }
 function openPhotoEditor(src,face,fromCamera=false){
  editSource=src;editFace=face;editFromCamera=fromCamera;editCorners=[[80,80],[920,80],[920,920],[80,920]];
@@ -102,14 +102,18 @@ function autoDetectBookCorners(){
 $('photoEditAuto').addEventListener('click',autoDetectBookCorners);
 
 let dragCorner=-1;
-$('photoEditSvg').addEventListener('pointerdown',e=>{const n=e.target.closest('[data-corner]');if(!n)return;dragCorner=Number(n.dataset.corner);e.currentTarget.setPointerCapture(e.pointerId)});
-$('photoEditSvg').addEventListener('pointermove',e=>{if(dragCorner<0)return;const r=e.currentTarget.getBoundingClientRect();editCorners[dragCorner]=[Math.max(0,Math.min(1000,(e.clientX-r.left)/r.width*1000)),Math.max(0,Math.min(1000,(e.clientY-r.top)/r.height*1000))];drawEditCorners()});
-$('photoEditSvg').addEventListener('pointerup',()=>dragCorner=-1);
+const editLens=$('photoEditLens');
+$('photoEditSvg').addEventListener('pointerdown',e=>{const n=e.target.closest('[data-corner]');if(!n)return;dragCorner=Number(n.dataset.corner);e.currentTarget.setPointerCapture(e.pointerId);showCropLens(e.clientX,e.clientY)});
+$('photoEditSvg').addEventListener('pointermove',e=>{if(dragCorner<0)return;const r=e.currentTarget.getBoundingClientRect();editCorners[dragCorner]=[Math.max(0,Math.min(1000,(e.clientX-r.left)/r.width*1000)),Math.max(0,Math.min(1000,(e.clientY-r.top)/r.height*1000))];drawEditCorners();showCropLens(e.clientX,e.clientY)});
+$('photoEditSvg').addEventListener('pointerup',()=>{dragCorner=-1;editLens.hidden=true});
+$('photoEditSvg').addEventListener('pointercancel',()=>{dragCorner=-1;editLens.hidden=true});
+function showCropLens(x,y){const r=$('photoEditImage').getBoundingClientRect();const px=Math.max(0,Math.min(1,(x-r.left)/r.width)),py=Math.max(0,Math.min(1,(y-r.top)/r.height));editLens.hidden=false;editLens.style.left=Math.max(8,Math.min(innerWidth-136,x-64))+'px';editLens.style.top=Math.max(8,y-150)+'px';editLens.style.backgroundImage='url('+JSON.stringify(editSource)+')';editLens.style.backgroundSize=(r.width*3)+'px '+(r.height*3)+'px';editLens.style.backgroundPosition=(-px*r.width*3+63)+'px '+(-py*r.height*3+63)+'px'}
+
 $('photoEditConfirm').addEventListener('click',()=>{
  if(!editImage?.naturalWidth)return;
  const src=editCorners.map(([x,y])=>[x/1000*editImage.naturalWidth,y/1000*editImage.naturalHeight]);
- const ratioText=scanFaceInfo[editFace]?.[2]||'2/3',ratio=ratioText.split('/').map(Number).reduce((a,b)=>a/b);
- const W=900,H=Math.round(W/ratio),dst=[[0,0],[W,0],[W,H],[0,H]];
+ const tw=Math.hypot(src[1][0]-src[0][0],src[1][1]-src[0][1]),bw=Math.hypot(src[2][0]-src[3][0],src[2][1]-src[3][1]),lh=Math.hypot(src[3][0]-src[0][0],src[3][1]-src[0][1]),rh=Math.hypot(src[2][0]-src[1][0],src[2][1]-src[1][1]);
+ const ratio=Math.max(.22,Math.min(2.8,((tw+bw)/2)/((lh+rh)/2)));const W=900,H=Math.round(W/ratio),dst=[[0,0],[W,0],[W,H],[0,H]];
  // Solve projective transform from destination pixels to source quadrilateral.
  const A=[],B=[];for(let i=0;i<4;i++){const [x,y]=dst[i],[u,v]=src[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
  for(let i=0;i<8;i++){let m=i;for(let j=i+1;j<8;j++)if(Math.abs(A[j][i])>Math.abs(A[m][i]))m=j;[A[i],A[m]]=[A[m],A[i]];[B[i],B[m]]=[B[m],B[i]];const q=A[i][i]||1;for(let k=i;k<8;k++)A[i][k]/=q;B[i]/=q;for(let j=0;j<8;j++)if(j!==i){const z=A[j][i];for(let k=i;k<8;k++)A[j][k]-=z*A[i][k];B[j]-=z*B[i]}}
