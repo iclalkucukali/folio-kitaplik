@@ -61,60 +61,43 @@ function openPhotoEditor(src,face,fromCamera=false){
 }
 $('photoEditorClose').addEventListener('click',()=>{$('photoEditor').hidden=true;editSource=null});
 $('photoEditReset').addEventListener('click',()=>{editCorners=[[80,80],[920,80],[920,920],[80,920]];drawEditCorners()});
-let cvReadyPromise=null;
-function loadOpenCV(){
- if(window.cv?.Mat)return Promise.resolve(window.cv);
- if(!cvReadyPromise)cvReadyPromise=new Promise((resolve,reject)=>{
-  let settled=false;
-  const finish=(err,cv)=>{if(settled)return;settled=true;clearTimeout(timer);if(err){cvReadyPromise=null;reject(err)}else resolve(cv)};
-  const timer=setTimeout(()=>finish(new Error('Otomatik tarama motoru zamanında yüklenemedi')),12000);
-  let script=document.querySelector('script[data-lilac-opencv]');
-  if(!script){
-   script=document.createElement('script');script.async=true;script.dataset.lilacOpencv='1';script.src='https://docs.opencv.org/4.x/opencv.js';
-   script.onerror=()=>finish(new Error('OpenCV yüklenemedi'));
-   document.head.appendChild(script);
-  }
-  const check=()=>{const cv=window.cv;if(cv?.Mat)finish(null,cv);else if(cv)cv.onRuntimeInitialized=()=>finish(null,cv)};
-  script.addEventListener('load',check,{once:true});
-  check();
- });
- return cvReadyPromise;
-}
-function orderQuad(points){
- const sum=points.map(p=>p[0]+p[1]),diff=points.map(p=>p[0]-p[1]);
- return [points[sum.indexOf(Math.min(...sum))],points[diff.indexOf(Math.max(...diff))],points[sum.indexOf(Math.max(...sum))],points[diff.indexOf(Math.min(...diff))]];
-}
-async function autoDetectBookCorners(){
+function autoDetectBookCorners(){
  if(!editImage?.naturalWidth)return;
  const btn=$('photoEditAuto');btn.disabled=true;btn.textContent='Köşeler aranıyor…';
- let src,gray,blur,edges,contours,hierarchy,kernel;
- try{
-  const cv=await loadOpenCV(),scale=Math.min(1,1000/Math.max(editImage.naturalWidth,editImage.naturalHeight));
-  const c=document.createElement('canvas');c.width=Math.round(editImage.naturalWidth*scale);c.height=Math.round(editImage.naturalHeight*scale);
-  c.getContext('2d').drawImage(editImage,0,0,c.width,c.height);
-  src=cv.imread(c);gray=new cv.Mat();blur=new cv.Mat();edges=new cv.Mat();contours=new cv.MatVector();hierarchy=new cv.Mat();
-  cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);cv.Canny(blur,edges,45,140);
-  kernel=cv.Mat.ones(5,5,cv.CV_8U);cv.dilate(edges,edges,kernel);
-  cv.findContours(edges,contours,hierarchy,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
-  let best=null,bestArea=0;
-  for(let i=0;i<contours.size();i++){
-   const cnt=contours.get(i),per=cv.arcLength(cnt,true),approx=new cv.Mat();
-   cv.approxPolyDP(cnt,approx,.025*per,true);
-   if(approx.rows===4&&cv.isContourConvex(approx)){
-    const area=Math.abs(cv.contourArea(approx));
-    if(area>bestArea&&area>c.width*c.height*.035){
-     const pts=[];for(let j=0;j<4;j++)pts.push([approx.data32S[j*2],approx.data32S[j*2+1]]);
-     best=pts;bestArea=area;
-    }
+ requestAnimationFrame(()=>{
+  try{
+   const maxSide=320,scale=Math.min(1,maxSide/Math.max(editImage.naturalWidth,editImage.naturalHeight));
+   const w=Math.max(1,Math.round(editImage.naturalWidth*scale)),h=Math.max(1,Math.round(editImage.naturalHeight*scale));
+   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+   const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(editImage,0,0,w,h);
+   const pixels=ctx.getImageData(0,0,w,h).data,mask=new Uint8Array(w*h),seen=new Uint8Array(w*h),queue=new Int32Array(w*h);
+   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    const k=(y*w+x)*4,r=pixels[k],g=pixels[k+1],b=pixels[k+2],lum=.299*r+.587*g+.114*b,sat=Math.max(r,g,b)-Math.min(r,g,b);
+    if(lum<142||(sat>75&&lum<190))mask[y*w+x]=1;
    }
-   cnt.delete();approx.delete();
-  }
-  if(!best)throw new Error('Kitap köşeleri bulunamadı');
-  const ordered=orderQuad(best);
-  editCorners=ordered.map(([x,y])=>[Math.max(0,Math.min(1000,x/c.width*1000)),Math.max(0,Math.min(1000,y/c.height*1000))]);
-  drawEditCorners();toast('Kitabın dört köşesi bulundu. Gerekirse tutamaçlarla düzelt.');
- }catch(err){toast(err.message==='Kitap köşeleri bulunamadı'?'Kitap kenarları net seçilemedi. Daha düz ve aydınlık fotoğraf dene; köşeleri elle ayarlayabilirsin.':'Otomatik algılama açılamadı. Köşeleri elle ayarlayabilirsin.')}
- finally{[src,gray,blur,edges,contours,hierarchy,kernel].forEach(x=>{if(x)x.delete()});btn.disabled=false;btn.textContent='✦ Köşeleri otomatik bul'}
+   let best=null,bestScore=0;
+   for(let p=0;p<mask.length;p++){
+    if(!mask[p]||seen[p])continue;
+    let head=0,tail=0,minX=w,minY=h,maxX=0,maxY=0,count=0;queue[tail++]=p;seen[p]=1;
+    while(head<tail){
+     const q=queue[head++],x=q%w,y=(q/w)|0;count++;
+     if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;
+     const ns=[q-1,q+1,q-w,q+w];
+     for(let z=0;z<4;z++){const n=ns[z];if(n>=0&&n<mask.length&&!seen[n]&&mask[n]){seen[n]=1;queue[tail++]=n}}
+    }
+    const bw=maxX-minX+1,bh=maxY-minY+1,area=bw*bh,ratio=bw/bh;
+    if(area<w*h*.025||area>w*h*.82||ratio<.38||ratio>1.05)continue;
+    const fill=count/area,centerPenalty=Math.abs((minX+maxX)/2-w/2)/w+Math.abs((minY+maxY)/2-h/2)/h;
+    const score=area*fill*(1-centerPenalty*.45);
+    if(score>bestScore){bestScore=score;best={minX,minY,maxX,maxY}}
+   }
+   if(!best)throw new Error('not-found');
+   const px=(best.maxX-best.minX)*.012,py=(best.maxY-best.minY)*.012;
+   editCorners=[[best.minX+px,best.minY+py],[best.maxX-px,best.minY+py],[best.maxX-px,best.maxY-py],[best.minX+px,best.maxY-py]].map(([x,y])=>[x/w*1000,y/h*1000]);
+   drawEditCorners();toast('Kitap alanı bulundu. Köşeleri kontrol edip gerekirse elle düzelt.');
+  }catch(err){toast('Kitap otomatik bulunamadı. Fotoğrafı daha yakından çek veya köşeleri elle yerleştir.')}
+  finally{btn.disabled=false;btn.textContent='✦ Köşeleri otomatik bul'}
+ });
 }
 $('photoEditAuto').addEventListener('click',autoDetectBookCorners);
 
