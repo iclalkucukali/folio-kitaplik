@@ -31,3 +31,24 @@
  .tab{font-size:10px}
  .add.top-add{padding:8px 9px;font-size:9px}
 }
+
+/* Preserve the supplied PNG's exact square proportions and complete circular artwork */
+.top{height:190px}
+.top::before{top:92px}
+.logo{left:50%;top:0;width:190px;height:184px;min-width:0;padding:0;background:transparent;overflow:visible}
+.brand-logo{width:auto;height:auto;max-width:184px;max-height:184px;aspect-ratio:1/1;object-fit:contain;object-position:center;display:block;flex:0 0 auto}
+.tabs{height:38px}
+@media(max-width:700px){
+ .top{height:184px}
+ .top::before{top:88px}
+ .logo{width:178px;height:178px;top:0;padding:0}
+ .brand-logo{width:auto;height:auto;max-width:176px;max-height:176px;aspect-ratio:1/1;object-fit:contain}
+ .tabs{height:36px}
+}
+@media(max-width:390px){
+ .top{height:176px}
+ .top::before{top:84px}
+ .logo{width:166px;height:166px}
+ .brand-logo{max-width:164px;max-height:164px}
+ .tabs{height:34px}
+}
