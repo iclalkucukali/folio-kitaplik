@@ -456,3 +456,24 @@ footer{display:none}
 .bookcase-level .level-glow{position:absolute;left:0;right:0;bottom:0;height:3px;background:#d5a6d0;box-shadow:0 0 14px #e7b8e8}
 .bookcase-base{height:18px;background:linear-gradient(#986e90,#4b304d);border-top:2px solid #c49ac0;box-shadow:0 8px 0 #241829}
 @media(max-width:600px){.bookcase-scene{margin:15px -3px 26px;padding:17px 8px 10px;border-radius:24px 24px 4px 4px}.bookcase-body{grid-template-rows:repeat(4,minmax(145px,auto))}.bookcase-level{min-height:145px;padding:12px 8px 12px;gap:5px}.bookcase-level .book{height:120px;width:clamp(40px,12vw,66px)}.bookcase-level .book.horizontal{height:58px;width:86px}}
+
+/* White freestanding furniture bookcase with movable books */
+.white-bookcase{margin:18px 0 8px;padding:0 13px 13px;background:linear-gradient(90deg,#e8e4e5,#fff 7%,#f8f6f6 93%,#ddd8dc);border:1px solid #d6cbd4;border-radius:9px 9px 4px 4px;box-shadow:inset 9px 0 12px #c9c1c766,inset -9px 0 12px #c9c1c766,0 12px 24px #5c40551a}
+.case-crown{height:38px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:#947b91;font-size:10px;letter-spacing:2px}
+.case-crown small{font-size:9px;letter-spacing:1px}
+.case-interior{padding:0 9px;background:linear-gradient(90deg,#eee9ed,#fff 5%,#fff 95%,#e9e3e9);border-left:8px solid #f4f1f2;border-right:8px solid #e6e0e5}
+.case-shelf{position:relative;min-height:166px;padding:12px 9px 0;display:flex;align-items:flex-end;background:linear-gradient(90deg,#fff,#faf9fa 50%,#fff);border-bottom:0;transition:background .15s}
+.case-shelf.drop-target{background:#f4e8f5;outline:2px dashed #a47aa5;outline-offset:-4px}
+.shelf-books{position:relative;z-index:1;display:flex;align-items:flex-end;gap:7px;width:100%;min-height:140px;padding:0 3px 9px;overflow-x:auto;overflow-y:visible}
+.shelf-board{position:absolute;bottom:0;left:-8px;right:-8px;height:13px;background:linear-gradient(180deg,#fff,#e7e2e7 55%,#cfc8d0);border-top:1px solid #d4cbd4;box-shadow:0 5px 7px #8e829033}
+.case-shelf .book{position:relative;flex:0 0 auto;height:128px;width:clamp(42px,11vw,68px);z-index:2;touch-action:none;cursor:grab}
+.case-shelf .book.horizontal{height:60px;width:90px}
+.case-shelf .book.diagonal{transform:rotate(-12deg);transform-origin:bottom center}
+.case-shelf .book-cover{box-shadow:2px 2px 5px #40313c55;border-radius:2px}
+.case-shelf .book-side{width:5px;background:linear-gradient(90deg,#d1c5b9,#fff,#b8a995)}
+.drag-grip{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:15px;color:#a27ca2;opacity:0;transition:opacity .15s}
+.case-shelf .book:active .drag-grip,.case-shelf .book:hover .drag-grip{opacity:1}
+.case-shelf .book.is-dragging{opacity:.38;transform:scale(1.08);cursor:grabbing}
+.case-plinth{height:18px;background:linear-gradient(#fdfcfd,#e1dce2);border-top:1px solid #d4ccd5;box-shadow:0 5px 9px #8e829033}
+.shelf-hint{text-align:center;color:#9a8799;font-size:12px;margin:8px 0 18px}
+@media(max-width:600px){.white-bookcase{margin:14px 0 8px;padding:0 8px 9px}.case-shelf{min-height:145px;padding:9px 6px 0}.shelf-books{min-height:120px;gap:5px}.case-shelf .book{height:112px;width:clamp(39px,12vw,61px)}.case-shelf .book.horizontal{height:54px;width:78px}.case-interior{padding:0 6px}}
