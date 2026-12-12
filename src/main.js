@@ -50,7 +50,34 @@ let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preve
 const photoKinds=['cover','spine','edge','back','top','bottom'];
 function renderPhotoTiles(){photoKinds.forEach(k=>{const data=state.photos[k],thumb=$('thumb-'+k),status=$('scan-state-'+k);if(!thumb)return;thumb.innerHTML=data?'<img src="'+data+'" alt="">':'＋';status.textContent=data?'✓ Eklendi':'Fotoğraf ekle';thumb.closest('.scan-tile')?.classList.toggle('done',!!data)});if(state.photos.cover)$('preview').innerHTML='<img src="'+state.photos.cover+'" alt="Kapak önizlemesi">'}
 function compressPhoto(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,1000/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.7))};img.onerror=reject;img.src=reader.result};reader.readAsDataURL(file)})}
-document.querySelectorAll('[data-photo]').forEach(input=>input.addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{state.photos[input.dataset.photo]=await compressPhoto(file);renderPhotoTiles();if(input.dataset.photo==='cover'){$('coverUrl').value='';preview()}toast('Fotoğraf eklendi.')}catch{toast('Fotoğraf okunamadı. Tekrar dene.')}e.target.value=''}));
+let editSource=null,editFace='cover',editCorners=[[80,80],[920,80],[920,920],[80,920]],editImage=null;
+function drawEditCorners(){
+ $('photoEditPoly').setAttribute('points',editCorners.map(p=>p.join(',')).join(' '));
+ $('photoEditHandles').innerHTML=editCorners.map((p,i)=>'<circle class="photo-edit-handle" data-corner="'+i+'" cx="'+p[0]+'" cy="'+p[1]+'" r="27"></circle>').join('');
+}
+function openPhotoEditor(src,face){
+ editSource=src;editFace=face;editCorners=[[80,80],[920,80],[920,920],[80,920]];
+ editImage=new Image();editImage.onload=()=>{ $('photoEditImage').src=src;drawEditCorners();$('photoEditor').hidden=false };editImage.src=src;
+}
+$('photoEditorClose').addEventListener('click',()=>{$('photoEditor').hidden=true;editSource=null});
+$('photoEditReset').addEventListener('click',()=>{editCorners=[[80,80],[920,80],[920,920],[80,920]];drawEditCorners()});
+let dragCorner=-1;
+$('photoEditSvg').addEventListener('pointerdown',e=>{const n=e.target.closest('[data-corner]');if(!n)return;dragCorner=Number(n.dataset.corner);e.currentTarget.setPointerCapture(e.pointerId)});
+$('photoEditSvg').addEventListener('pointermove',e=>{if(dragCorner<0)return;const r=e.currentTarget.getBoundingClientRect();editCorners[dragCorner]=[Math.max(0,Math.min(1000,(e.clientX-r.left)/r.width*1000)),Math.max(0,Math.min(1000,(e.clientY-r.top)/r.height*1000))];drawEditCorners()});
+$('photoEditSvg').addEventListener('pointerup',()=>dragCorner=-1);
+$('photoEditConfirm').addEventListener('click',()=>{
+ if(!editImage?.naturalWidth)return;
+ const src=editCorners.map(([x,y])=>[x/1000*editImage.naturalWidth,y/1000*editImage.naturalHeight]);
+ const ratioText=scanFaceInfo[editFace]?.[2]||'2/3',ratio=ratioText.split('/').map(Number).reduce((a,b)=>a/b);
+ const W=900,H=Math.round(W/ratio),dst=[[0,0],[W,0],[W,H],[0,H]];
+ // Solve projective transform from destination pixels to source quadrilateral.
+ const A=[],B=[];for(let i=0;i<4;i++){const [x,y]=dst[i],[u,v]=src[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
+ for(let i=0;i<8;i++){let m=i;for(let j=i+1;j<8;j++)if(Math.abs(A[j][i])>Math.abs(A[m][i]))m=j;[A[i],A[m]]=[A[m],A[i]];[B[i],B[m]]=[B[m],B[i]];const q=A[i][i]||1;for(let k=i;k<8;k++)A[i][k]/=q;B[i]/=q;for(let j=0;j<8;j++)if(j!==i){const z=A[j][i];for(let k=i;k<8;k++)A[j][k]-=z*A[i][k];B[j]-=z*B[i]}}
+ const [a,b,c,d,e,f,g,h]=B,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d'),out=ctx.createImageData(W,H),tmp=document.createElement('canvas');tmp.width=editImage.naturalWidth;tmp.height=editImage.naturalHeight;const tx=tmp.getContext('2d');tx.drawImage(editImage,0,0);const pixels=tx.getImageData(0,0,tmp.width,tmp.height).data;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const den=g*x+h*y+1,sx=(a*x+b*y+c)/den,sy=(d*x+e*y+f)/den,ix=Math.round(sx),iy=Math.round(sy);if(ix>=0&&iy>=0&&ix<tmp.width&&iy<tmp.height){const si=(iy*tmp.width+ix)*4,di=(y*W+x)*4;out.data[di]=pixels[si];out.data[di+1]=pixels[si+1];out.data[di+2]=pixels[si+2];out.data[di+3]=255}}
+ ctx.putImageData(out,0,0);state.photos[editFace]=canvas.toDataURL('image/jpeg',.92);renderPhotoTiles();if(editFace==='cover'){$('coverUrl').value='';preview()}$('photoEditor').hidden=true;toast('Perspektif düzeltilip kırpıldı. Onaylandı.');
+});
+document.querySelectorAll('[data-photo]').forEach(input=>input.addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>openPhotoEditor(reader.result,input.dataset.photo);reader.readAsDataURL(file);e.target.value=''}));
 let activeViewerBook=null;
 async function show3DBook(book){
  activeViewerBook=book;
