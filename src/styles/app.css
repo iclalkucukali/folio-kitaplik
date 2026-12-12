@@ -412,3 +412,13 @@ footer{display:none}
 #captureCover{width:100%;padding:14px}
 .viewer-overlay[hidden]{display:none}
 @media(max-width:600px){.scan-camera-card{padding:20px 16px}.camera-frame{width:min(68vw,250px)}}
+
+.scan-face-title{font:600 16px 'Playfair Display';margin:0 0 10px}
+.scan-face-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+.scan-face-picker button{border:1px solid #e6d9eb;background:#fbf7fc;color:#80618f;border-radius:8px;padding:8px 3px;font-size:11px}
+.scan-face-picker button.selected{background:#80618f;color:white;border-color:#80618f}
+.camera-frame{transition:aspect-ratio .2s}
+.camera-frame.face-spine,.camera-frame.face-edge{width:min(35vw,130px);aspect-ratio:1/3}
+.camera-frame.face-top,.camera-frame.face-bottom{width:min(72vw,270px);aspect-ratio:3/1}
+.camera-frame.face-cover,.camera-frame.face-back{width:min(68vw,250px);aspect-ratio:2/3}
+.camera-guide{border:2px dashed #fff}
