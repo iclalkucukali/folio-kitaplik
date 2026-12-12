@@ -45,15 +45,15 @@ function gardenBird(){
  }
 }
 async function toggleGardenSound(){
- const btn=$('gardenSound'),label=btn.querySelector('.sound-label');
+ const btn=$('gardenSound');
  if(gardenOn){
   gardenOn=false;clearInterval(gardenBirdTimer);
   gardenNodes.forEach(n=>{try{n.stop?n.stop():n.disconnect()}catch{}});
   gardenNodes=[];if(gardenCtx){await gardenCtx.close();gardenCtx=null}
-  btn.setAttribute('aria-pressed','false');label.textContent='Bahçenin sesini aç';return;
+  btn.setAttribute('aria-pressed','false');btn.querySelector('.sound-icon').textContent='♫';return;
  }
  const AC=window.AudioContext||window.webkitAudioContext;
- if(!AC){label.textContent='Ses desteklenmiyor';return}
+ if(!AC){btn.setAttribute('aria-label','Bu tarayıcı ses desteği sunmuyor');return}
  gardenCtx=new AC();await gardenCtx.resume();gardenOn=true;
  const master=gardenCtx.createGain();master.gain.value=0.0001;master.connect(gardenCtx.destination);
  master.gain.setTargetAtTime(0.48,gardenCtx.currentTime,1.8);gardenNodes.push(master);
@@ -64,10 +64,12 @@ async function toggleGardenSound(){
  const wind=gardenCtx.createGain();wind.gain.value=0.12;
  noise.connect(low);low.connect(wind);wind.connect(master);noise.start();gardenNodes.push(noise);
  const lfo=gardenCtx.createOscillator(),lfoGain=gardenCtx.createGain();lfo.frequency.value=.075;lfoGain.gain.value=.045;lfo.connect(lfoGain);lfoGain.connect(wind.gain);lfo.start();gardenNodes.push(lfo);
- btn.setAttribute('aria-pressed','true');label.textContent='Bahçe sesi açık';
+ btn.setAttribute('aria-pressed','true');btn.querySelector('.sound-icon').textContent='♫';btn.setAttribute('aria-label','Bahçe müziğini kapat');
  gardenBird();gardenBirdTimer=setInterval(gardenBird,3400+Math.random()*1600);
 }
 $('gardenSound').addEventListener('click',toggleGardenSound);
 
 // Try to resume the garden sound on each visit; mobile browsers may require one tap.
 window.addEventListener('load',()=>{toggleGardenSound().catch(()=>{});},{once:true});
+// Mobile browsers block audible autoplay; start on the first user gesture if needed.
+document.addEventListener('pointerdown',()=>{if(!gardenOn)toggleGardenSound().catch(()=>{});},{once:true});
