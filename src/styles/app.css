@@ -174,3 +174,84 @@ footer{display:none}
  .lilac-meadow{width:calc(100% + 32px);margin-left:-16px;margin-right:-16px}
  .garden-sound{width:44px;height:44px;top:10px;left:10px}
 }
+
+
+/* Refined compact sizing: keep the approved design without oversized elements */
+.top{height:286px}
+.logo{width:250px;height:230px}
+.brand-logo{width:226px;height:226px;max-width:100%;max-height:100%}
+.top::before,.top::after{top:126px}
+.top::before{right:calc(50% + 140px)}
+.top::after{left:calc(50% + 140px)}
+.tabs{height:62px}
+.tab{font-size:15px;gap:9px}
+.tab svg{width:28px;height:28px}
+.welcome{padding:32px 0 26px}
+.welcome h1{font-size:38px}
+.sub{font-size:15px;margin-top:10px}
+.eyebrow{font-size:11px;margin-bottom:13px}
+.stats{display:flex;gap:0;margin-top:32px}
+.stats div{flex:1;display:grid;grid-template-columns:34px auto;column-gap:7px;justify-content:center}
+.stats div svg{width:30px;height:30px}
+.stats b{font-size:27px}
+.stats span{font-size:13px}
+.stats i{display:block;flex:0 0 1px;height:44px}
+.view{padding:28px 0 34px}
+.section-head{margin-bottom:18px}
+.section-head h2{font-size:30px}
+.count{font-size:11px}
+.empty{padding:34px 20px 28px;margin-top:28px;border-radius:20px}
+.empty-icon{width:58px;height:58px;font-size:34px;margin-bottom:14px}
+.empty h3{font-size:25px}
+.empty p{font-size:14px;margin-bottom:20px}
+.empty .add{font-size:16px;padding:13px 25px}
+.garden-sound{position:absolute;top:16px;left:16px;width:46px;height:46px}
+.garden-sound .sound-icon{font-size:24px}
+@media(max-width:700px){
+ .app{padding:0 18px}
+ .top{height:276px}
+ .logo{width:238px;height:222px}
+ .brand-logo{width:218px;height:218px}
+ .top::before,.top::after{top:120px}
+ .top::before{right:calc(50% + 132px)}
+ .top::after{left:calc(50% + 132px)}
+ .tabs{height:60px}
+ .tab{font-size:14px;gap:6px}
+ .tab svg{width:26px;height:26px}
+ .add.top-add{top:15px;padding:10px 14px;font-size:12px}
+ .welcome{padding:30px 0 24px}
+ .welcome h1{font-size:36px}
+ .sub{font-size:14px}
+ .stats{margin-top:28px}
+ .stats div{grid-template-columns:29px auto;column-gap:5px}
+ .stats div svg{width:26px;height:26px}
+ .stats b{font-size:24px}
+ .stats span{font-size:12px}
+ .section-head h2{font-size:28px}
+ .empty{padding:30px 16px 25px;margin-top:24px}
+ .empty h3{font-size:23px}
+ .empty p{font-size:13px}
+ .lilac-meadow{margin-top:22px}
+ .garden-sound{top:12px;left:12px;width:42px;height:42px}
+}
+@media(max-width:390px){
+ .app{padding:0 15px}
+ .top{height:258px}
+ .logo{width:220px;height:206px}
+ .brand-logo{width:202px;height:202px}
+ .top::before,.top::after{top:112px}
+ .top::before{right:calc(50% + 118px)}
+ .top::after{left:calc(50% + 118px)}
+ .tabs{height:56px}
+ .tab{font-size:12px;gap:4px}
+ .tab svg{width:22px;height:22px}
+ .welcome h1{font-size:33px}
+ .sub{font-size:13px}
+ .stats div{grid-template-columns:24px auto;column-gap:4px}
+ .stats div svg{width:22px;height:22px}
+ .stats b{font-size:22px}
+ .stats span{font-size:11px}
+ .section-head h2{font-size:26px}
+ .empty h3{font-size:21px}
+ .garden-sound{width:38px;height:38px;top:9px;left:9px}
+}
