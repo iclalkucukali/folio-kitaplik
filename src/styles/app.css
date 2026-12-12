@@ -477,3 +477,29 @@ footer{display:none}
 .case-plinth{height:18px;background:linear-gradient(#fdfcfd,#e1dce2);border-top:1px solid #d4ccd5;box-shadow:0 5px 9px #8e829033}
 .shelf-hint{text-align:center;color:#9a8799;font-size:12px;margin:8px 0 18px}
 @media(max-width:600px){.white-bookcase{margin:14px 0 8px;padding:0 8px 9px}.case-shelf{min-height:145px;padding:9px 6px 0}.shelf-books{min-height:120px;gap:5px}.case-shelf .book{height:112px;width:clamp(39px,12vw,61px)}.case-shelf .book.horizontal{height:54px;width:78px}.case-interior{padding:0 6px}}
+
+/* Lilac bookshelf: straight-on elevation, no perspective or skew */
+.white-bookcase{background:#fff;border:1px solid #e4dce4;border-radius:3px;box-shadow:0 5px 18px #4b354015;padding:0 14px 14px;overflow:visible}
+.case-crown{height:28px;color:#9c829b}
+.case-interior{padding:0 10px;background:#fff;border-left:12px solid #f5f2f5;border-right:12px solid #f5f2f5}
+.case-shelf{min-height:164px;padding:10px 8px 0;display:block;background:#fff;transition:background .15s}
+.shelf-books{height:150px;min-height:0;display:flex;align-items:flex-end;gap:9px;padding:0 4px 10px;overflow-x:auto;overflow-y:visible}
+.shelf-board{height:12px;bottom:0;left:-12px;right:-12px;background:#f5f3f5;border-top:2px solid #ddd5df;box-shadow:0 3px 4px #6c5a6b13}
+.case-shelf .book{position:relative;display:block;flex:0 0 auto;height:112px;width:calc(112px * var(--cover-ratio,.67));min-width:30px;max-width:115px;perspective:none;transform:none!important;filter:drop-shadow(2px 2px 2px #382b3825);touch-action:none}
+.case-shelf .book:hover{transform:none!important}
+.case-shelf .book-cover{inset:0;transform:none;transform-origin:center;border-radius:1px;box-shadow:none;background:#f3edf3;overflow:hidden}
+.case-shelf .book-cover img{display:block;width:100%;height:100%;object-fit:fill}
+.case-shelf .book-side{display:none}
+.case-shelf .book.horizontal{height:calc(48px * var(--cover-ratio,.67));width:48px}
+.case-shelf .book.diagonal{transform:rotate(-12deg)!important;transform-origin:bottom center}
+.case-shelf .book.is-dragging{opacity:.4;transform:scale(1.06)!important}
+.case-plinth{height:15px;background:#f5f2f5;border-top:1px solid #ddd5df;box-shadow:none}
+@media(max-width:600px){
+ .white-bookcase{padding:0 7px 9px}
+ .case-interior{padding:0 5px;border-left-width:8px;border-right-width:8px}
+ .case-shelf{min-height:144px;padding:8px 5px 0}
+ .shelf-books{height:132px;gap:6px;padding-bottom:9px}
+ .case-shelf .book{height:104px;width:calc(104px * var(--cover-ratio,.67));max-width:90px}
+ .case-shelf .book.horizontal{height:calc(44px * var(--cover-ratio,.67));width:44px}
+ .shelf-board{left:-8px;right:-8px}
+}
