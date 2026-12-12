@@ -28,3 +28,43 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;}); 
 render();
+
+// Lilac ambient garden: soft breeze and delicate birdsong.
+let gardenCtx=null,gardenNodes=[],gardenBirdTimer=null,gardenOn=false;
+function gardenBird(){
+ if(!gardenCtx||!gardenOn)return;
+ const now=gardenCtx.currentTime,base=0.22+Math.random()*0.18;
+ for(let i=0;i<2+Math.floor(Math.random()*3);i++){
+  const t=now+i*(0.16+Math.random()*0.12),o=gardenCtx.createOscillator(),g=gardenCtx.createGain();
+  o.type='sine';o.frequency.setValueAtTime(1900+Math.random()*900,t);
+  o.frequency.exponentialRampToValueAtTime(2600+Math.random()*1500,t+0.09);
+  o.frequency.exponentialRampToValueAtTime(1500+Math.random()*900,t+0.22);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.025,t+0.035);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
+  o.connect(g);g.connect(gardenCtx.destination);o.start(t);o.stop(t+0.26);
+ }
+}
+async function toggleGardenSound(){
+ const btn=$('gardenSound'),label=btn.querySelector('.sound-label');
+ if(gardenOn){
+  gardenOn=false;clearInterval(gardenBirdTimer);
+  gardenNodes.forEach(n=>{try{n.stop?n.stop():n.disconnect()}catch{}});
+  gardenNodes=[];if(gardenCtx){await gardenCtx.close();gardenCtx=null}
+  btn.setAttribute('aria-pressed','false');label.textContent='Bahçenin sesini aç';return;
+ }
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC){label.textContent='Ses desteklenmiyor';return}
+ gardenCtx=new AC();await gardenCtx.resume();gardenOn=true;
+ const master=gardenCtx.createGain();master.gain.value=0.0001;master.connect(gardenCtx.destination);
+ master.gain.setTargetAtTime(0.48,gardenCtx.currentTime,1.8);gardenNodes.push(master);
+ const length=2*gardenCtx.sampleRate,buffer=gardenCtx.createBuffer(1,length,gardenCtx.sampleRate),data=buffer.getChannelData(0);
+ let drift=0;for(let i=0;i<length;i++){drift=drift*.995+(Math.random()*2-1)*.005;data[i]=drift*0.8+(Math.random()*2-1)*.2}
+ const noise=gardenCtx.createBufferSource();noise.buffer=buffer;noise.loop=true;
+ const low=gardenCtx.createBiquadFilter();low.type='lowpass';low.frequency.value=520;
+ const wind=gardenCtx.createGain();wind.gain.value=0.12;
+ noise.connect(low);low.connect(wind);wind.connect(master);noise.start();gardenNodes.push(noise);
+ const lfo=gardenCtx.createOscillator(),lfoGain=gardenCtx.createGain();lfo.frequency.value=.075;lfoGain.gain.value=.045;lfo.connect(lfoGain);lfoGain.connect(wind.gain);lfo.start();gardenNodes.push(lfo);
+ btn.setAttribute('aria-pressed','true');label.textContent='Bahçe sesi açık';
+ gardenBird();gardenBirdTimer=setInterval(gardenBird,3400+Math.random()*1600);
+}
+$('gardenSound').addEventListener('click',toggleGardenSound);
