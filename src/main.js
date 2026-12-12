@@ -50,13 +50,13 @@ let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preve
 const photoKinds=['cover','spine','edge','back','top','bottom'];
 function renderPhotoTiles(){photoKinds.forEach(k=>{const data=state.photos[k],thumb=$('thumb-'+k),status=$('scan-state-'+k);if(!thumb)return;thumb.innerHTML=data?'<img src="'+data+'" alt="">':'＋';status.textContent=data?'✓ Eklendi':'Fotoğraf ekle';thumb.closest('.scan-tile')?.classList.toggle('done',!!data)});if(state.photos.cover)$('preview').innerHTML='<img src="'+state.photos.cover+'" alt="Kapak önizlemesi">'}
 function compressPhoto(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,1000/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',.7))};img.onerror=reject;img.src=reader.result};reader.readAsDataURL(file)})}
-let editSource=null,editFace='cover',editCorners=[[80,80],[920,80],[920,920],[80,920]],editImage=null;
+let editSource=null,editFace='cover',editFromCamera=false,editCorners=[[80,80],[920,80],[920,920],[80,920]],editImage=null;
 function drawEditCorners(){
  $('photoEditPoly').setAttribute('points',editCorners.map(p=>p.join(',')).join(' '));
  $('photoEditHandles').innerHTML=editCorners.map((p,i)=>'<circle class="photo-edit-handle" data-corner="'+i+'" cx="'+p[0]+'" cy="'+p[1]+'" r="27"></circle>').join('');
 }
-function openPhotoEditor(src,face){
- editSource=src;editFace=face;editCorners=[[80,80],[920,80],[920,920],[80,920]];
+function openPhotoEditor(src,face,fromCamera=false){
+ editSource=src;editFace=face;editFromCamera=fromCamera;editCorners=[[80,80],[920,80],[920,920],[80,920]];
  editImage=new Image();editImage.onload=()=>{ $('photoEditImage').src=src;drawEditCorners();$('photoEditor').hidden=false };editImage.src=src;
 }
 $('photoEditorClose').addEventListener('click',()=>{$('photoEditor').hidden=true;editSource=null});
@@ -75,7 +75,7 @@ $('photoEditConfirm').addEventListener('click',()=>{
  for(let i=0;i<8;i++){let m=i;for(let j=i+1;j<8;j++)if(Math.abs(A[j][i])>Math.abs(A[m][i]))m=j;[A[i],A[m]]=[A[m],A[i]];[B[i],B[m]]=[B[m],B[i]];const q=A[i][i]||1;for(let k=i;k<8;k++)A[i][k]/=q;B[i]/=q;for(let j=0;j<8;j++)if(j!==i){const z=A[j][i];for(let k=i;k<8;k++)A[j][k]-=z*A[i][k];B[j]-=z*B[i]}}
  const [a,b,c,d,e,f,g,h]=B,canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d'),out=ctx.createImageData(W,H),tmp=document.createElement('canvas');tmp.width=editImage.naturalWidth;tmp.height=editImage.naturalHeight;const tx=tmp.getContext('2d');tx.drawImage(editImage,0,0);const pixels=tx.getImageData(0,0,tmp.width,tmp.height).data;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const den=g*x+h*y+1,sx=(a*x+b*y+c)/den,sy=(d*x+e*y+f)/den,ix=Math.round(sx),iy=Math.round(sy);if(ix>=0&&iy>=0&&ix<tmp.width&&iy<tmp.height){const si=(iy*tmp.width+ix)*4,di=(y*W+x)*4;out.data[di]=pixels[si];out.data[di+1]=pixels[si+1];out.data[di+2]=pixels[si+2];out.data[di+3]=255}}
- ctx.putImageData(out,0,0);state.photos[editFace]=canvas.toDataURL('image/jpeg',.92);renderPhotoTiles();if(editFace==='cover'){$('coverUrl').value='';preview()}$('photoEditor').hidden=true;toast('Perspektif düzeltilip kırpıldı. Onaylandı.');
+ ctx.putImageData(out,0,0);state.photos[editFace]=canvas.toDataURL('image/jpeg',.92);renderPhotoTiles();if(editFace==='cover'){$('coverUrl').value='';preview()}$('photoEditor').hidden=true;toast('Perspektif düzeltilip kırpıldı. Onaylandı.');if(editFromCamera){const order=['cover','spine','edge','back','top','bottom'],next=order.find(k=>!state.photos[k]);if(next)chooseScanFace(next);else closeCoverScanner();editFromCamera=false;}
 });
 document.querySelectorAll('[data-photo]').forEach(input=>input.addEventListener('change',e=>{const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>openPhotoEditor(reader.result,input.dataset.photo);reader.readAsDataURL(file);e.target.value=''}));
 let activeViewerBook=null;
@@ -135,19 +135,9 @@ $('scanCameraClose').addEventListener('click',closeCoverScanner);
 document.querySelectorAll('[data-scan-face]').forEach(b=>b.addEventListener('click',()=>chooseScanFace(b.dataset.scanFace)));
 $('captureCover').addEventListener('click',()=>{
  const v=$('scanVideo');if(!v.videoWidth){toast('Kamera hazır değil.');return}
- const ratio=scanFaceInfo[scanTarget][2].split('/').map(Number).reduce((a,b)=>a/b);
- const vw=v.videoWidth,vh=v.videoHeight;
- let cw,ch;
- if(vw/vh>ratio){ch=vh*.82;cw=ch*ratio}else{cw=vw*.82;ch=cw/ratio}
- if(cw>vw){cw=vw*.9;ch=cw/ratio}if(ch>vh){ch=vh*.9;cw=ch*ratio}
- const sx=(vw-cw)/2,sy=(vh-ch)/2,canvas=document.createElement('canvas');
- canvas.width=900;canvas.height=Math.round(900/ratio);
- canvas.getContext('2d').drawImage(v,sx,sy,cw,ch,0,0,canvas.width,canvas.height);
- state.photos[scanTarget]=canvas.toDataURL('image/jpeg',.9);
- renderPhotoTiles();
- const order=['cover','spine','edge','back','top','bottom'],next=order.find(k=>!state.photos[k]);
- if(next){chooseScanFace(next);toast(scanFaceInfo[scanTarget][0]+' kaydedildi. Sıradaki yüzü tara.')}
- else{closeCoverScanner();toast('Altı yüz de tarandı. 3D kitabın hazır.')}
+ const canvas=document.createElement('canvas');canvas.width=v.videoWidth;canvas.height=v.videoHeight;
+ canvas.getContext('2d').drawImage(v,0,0);
+ openPhotoEditor(canvas.toDataURL('image/jpeg',.94),scanTarget,true);
 });
 $('viewerEdit').addEventListener('click',()=>{
  if(!activeViewerBook)return;
