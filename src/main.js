@@ -9,11 +9,44 @@ function toast(t){$('toast').textContent=t;$('toast').classList.add('show');setT
 function cover(b){return (b.photos?.cover||b.cover)?'<img src="'+esc(b.photos?.cover||b.cover)+'" alt="'+esc(b.title)+' kapağı">':'<div class="placeholder" style="--tone:'+esc(b.tone||'#ded8c8')+'"><b>'+esc(b.title)+'</b><small>'+esc(b.author||'')+'</small></div>'}
 function renderStats(){$('total').textContent=state.books.length;$('finished').textContent=state.books.filter(b=>b.status==='read').length;$('pages').textContent=state.books.filter(b=>b.status==='read').reduce((n,b)=>n+(+b.pages||0),0).toLocaleString('tr-TR');$('shelfCount').textContent=state.books.length+' KİTAP'}
 function renderShelf(){
- const books=[...state.books].sort((a,b)=>(a.added||'').localeCompare(b.added||''));
- const rows=[];for(let i=0;i<Math.max(4,Math.ceil(books.length/7));i++)rows.push(books.slice(i*7,(i+1)*7));
- $('shelves').innerHTML='<div class="bookcase-scene"><div class="bookcase-top"><span>LILAC KİTAP KOLEKSİYONU</span><span>'+books.length+' KİTAP</span></div><div class="bookcase-body">'+rows.map((row,i)=>'<div class="bookcase-level" data-level="'+i+'">'+row.map(b=>'<button class="book '+(b.orientation||'upright')+'" style="--cover-ratio:'+(b.coverRatio||.67)+'" data-open3d="'+b.id+'" title="'+esc(b.title)+'"><span class="book-cover">'+cover(b)+'</span><span class="book-side"></span></button>').join('')+'<span class="level-glow"></span></div>').join('')+'</div><div class="bookcase-base"></div></div>';
+ const books=[...state.books].sort((a,b)=>(a.shelf??0)-(b.shelf??0)||(a.shelfOrder??0)-(b.shelfOrder??0));
+ const shelfCount=Math.max(5,...books.map(b=>(b.shelf??0)+1));
+ const shelves=Array.from({length:shelfCount},(_,i)=>books.filter(b=>(b.shelf??0)===i));
+ $('shelves').innerHTML='<div class="white-bookcase"><div class="case-crown"><span>LILAC · KİTAPLIĞIM</span><small>'+books.length+' KİTAP</small></div><div class="case-interior">'+shelves.map((row,i)=>'<div class="case-shelf" data-level="'+i+'"><div class="shelf-books">'+row.map(b=>'<button class="book '+(b.orientation||'upright')+'" style="--cover-ratio:'+(b.coverRatio||.67)+'" data-open3d="'+b.id+'" data-drag-book="'+b.id+'" title="'+esc(b.title)+'"><span class="book-cover">'+cover(b)+'</span><span class="book-side"></span><span class="drag-grip">⠿</span></button>').join('')+'</div><div class="shelf-board"></div></div>').join('')}</div><div class="case-plinth"></div></div><p class="shelf-hint">Kitapları basılı tutup istediğin rafa sürükleyebilirsin.</p>';
  $('empty').hidden=state.books.length>0
 }
+let movingBook=null,dragMoved=false,dragStart=null;
+document.addEventListener('pointerdown',e=>{
+ const el=e.target.closest('[data-drag-book]');if(!el||e.button>0)return;
+ movingBook=el;dragMoved=false;dragStart={x:e.clientX,y:e.clientY,id:el.dataset.dragBook};
+},{passive:true});
+document.addEventListener('pointermove',e=>{
+ if(!movingBook||!dragStart)return;
+ if(!dragMoved&&Math.hypot(e.clientX-dragStart.x,e.clientY-dragStart.y)<8)return;
+ dragMoved=true;movingBook.classList.add('is-dragging');
+ const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.case-shelf');
+ document.querySelectorAll('.case-shelf.drop-target').forEach(x=>x.classList.remove('drop-target'));
+ if(target)target.classList.add('drop-target');
+},{passive:true});
+document.addEventListener('pointerup',e=>{
+ if(!movingBook||!dragStart)return;
+ const el=movingBook,id=dragStart.id;movingBook=null;
+ if(dragMoved){
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('.case-shelf');
+  const book=state.books.find(x=>x.id===id);
+  if(target&&book){
+   const level=Number(target.dataset.level),siblings=state.books.filter(x=>x.id!==id&&(x.shelf??0)===level).sort((a,b)=>(a.shelfOrder??0)-(b.shelfOrder??0));
+   const row=target.querySelector('.shelf-books'),children=[...row.querySelectorAll('[data-drag-book]')].filter(x=>x.dataset.dragBook!==id);
+   let index=children.findIndex(x=>e.clientX<x.getBoundingClientRect().left+x.getBoundingClientRect().width/2);if(index<0)index=children.length;
+   siblings.splice(index,0,book);siblings.forEach((x,i)=>{x.shelf=level;x.shelfOrder=i});
+   save();renderShelf();
+  }
+  document.querySelectorAll('.case-shelf.drop-target').forEach(x=>x.classList.remove('drop-target'));
+  window.__lilacSkipBookClick=id;setTimeout(()=>{window.__lilacSkipBookClick=null},350);
+ }
+ el.classList.remove('is-dragging');dragStart=null;dragMoved=false;
+});
+
 function renderCollection(){const q=$('filter').value.toLocaleLowerCase('tr-TR');const books=state.books.filter(b=>(b.title+' '+b.author).toLocaleLowerCase('tr-TR').includes(q));$('collection').innerHTML=books.length?books.map(b=>'<button class="item" data-edit="'+b.id+'"><div class="item-cover">'+cover(b)+'</div><strong>'+esc(b.title)+'</strong><small>'+esc(b.author||'Yazar belirtilmedi')+'</small><em>'+statusText[b.status]+' · '+(b.pages||'—')+' sayfa</em></button>').join(''):'<div class="empty-small">Henüz kitap yok. İlk kitabını ekleyerek başlayabilirsin.</div>'}
 function renderCalendar(){const first=new Date(state.year,state.month,1),last=new Date(state.year,state.month+1,0);$('month').textContent=new Intl.DateTimeFormat('tr-TR',{month:'long',year:'numeric'}).format(first);let h=['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'].map(d=>'<div class="weekday">'+d+'</div>').join('');const offset=(first.getDay()+6)%7;for(let i=0;i<offset;i++)h+='<div class="day muted"></div>';for(let n=1;n<=last.getDate();n++){const key=state.year+'-'+String(state.month+1).padStart(2,'0')+'-'+String(n).padStart(2,'0');const books=state.books.filter(b=>(b.start&&b.end&&key>=b.start&&key<=b.end)||b.start===key||b.end===key);h+='<div class="day '+(key===today()?'today':'')+'"><span class="day-num">'+n+'</span>'+books.slice(0,2).map(b=>'<button class="event '+(b.end===key?'finish':'')+'" data-edit="'+b.id+'" title="'+esc(b.title)+'">'+esc(b.title)+'</button>').join('')+'</div>'}for(let i=offset+last.getDate();i<42;i++)h+='<div class="day muted"></div>';$('calendar').innerHTML=h}
 function render(){renderStats();renderShelf();if(state.view==='calendar')renderCalendar();if(state.view==='collection')renderCollection()}
@@ -48,7 +81,7 @@ $('title').addEventListener('input',()=>{clearTimeout(state.searchTimer);const q
 $('results').onclick=e=>{const btn=e.target.closest('[data-result]');if(!btn)return;const b=JSON.parse($('results').dataset.docs||'[]')[+btn.dataset.result];if(!b)return;$('title').value=b.title||'';$('author').value=(b.author_name||[]).slice(0,2).join(', ');if(b.number_of_pages_median)$('totalPages').value=b.number_of_pages_median;if(b.cover_url)$('coverUrl').value=b.cover_url;else if(b.cover_i)$('coverUrl').value='https://covers.openlibrary.org/b/id/'+b.cover_i+'-L.jpg';preview();$('results').hidden=true};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>view(b.dataset.view));$('filter').oninput=renderCollection;
 $('prev').onclick=()=>{state.month--;if(state.month<0){state.month=11;state.year--}renderCalendar()};$('next').onclick=()=>{state.month++;if(state.month>11){state.month=0;state.year++}renderCalendar()};
-document.addEventListener('click',e=>{const v=e.target.closest('[data-open3d]');if(v){const book=state.books.find(x=>x.id===v.dataset.open3d);if(book)show3DBook(book);return}const b=e.target.closest('[data-edit]');if(b){const book=state.books.find(x=>x.id===b.dataset.edit);if(book)openBook(book)}});$('modal').onclick=e=>{if(e.target===$('modal'))close()};
+document.addEventListener('click',e=>{const v=e.target.closest('[data-open3d]');if(v){if(window.__lilacSkipBookClick===v.dataset.open3d)return;const book=state.books.find(x=>x.id===v.dataset.open3d);if(book)show3DBook(book);return}const b=e.target.closest('[data-edit]');if(b){const book=state.books.find(x=>x.id===b.dataset.edit);if(book)openBook(book)}});$('modal').onclick=e=>{if(e.target===$('modal'))close()};
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 let installPrompt=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;}); 
 
