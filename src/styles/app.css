@@ -52,3 +52,17 @@
  .brand-logo{max-width:164px;max-height:164px}
  .tabs{height:34px}
 }
+/* Header rules stop before the circular logo and resume after it */
+.top::before,.top::after{content:"";position:absolute;top:92px;height:1px;background:var(--line);z-index:0}
+.top::before{left:0;right:calc(50% + 104px);width:auto}
+.top::after{left:calc(50% + 104px);right:0;width:auto}
+@media(max-width:700px){
+ .top::before,.top::after{top:88px}
+ .top::before{right:calc(50% + 96px)}
+ .top::after{left:calc(50% + 96px)}
+}
+@media(max-width:390px){
+ .top::before,.top::after{top:84px}
+ .top::before{right:calc(50% + 88px)}
+ .top::after{left:calc(50% + 88px)}
+}
