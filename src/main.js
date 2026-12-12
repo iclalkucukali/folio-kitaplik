@@ -65,9 +65,18 @@ let cvReadyPromise=null;
 function loadOpenCV(){
  if(window.cv?.Mat)return Promise.resolve(window.cv);
  if(!cvReadyPromise)cvReadyPromise=new Promise((resolve,reject)=>{
-  const script=document.createElement('script');script.async=true;script.src='https://docs.opencv.org/4.x/opencv.js';
-  script.onload=()=>{const wait=()=>{if(window.cv?.Mat)resolve(window.cv);else setTimeout(wait,100)};wait()};
-  script.onerror=()=>reject(new Error('OpenCV yüklenemedi'));document.head.appendChild(script);
+  let settled=false;
+  const finish=(err,cv)=>{if(settled)return;settled=true;clearTimeout(timer);if(err){cvReadyPromise=null;reject(err)}else resolve(cv)};
+  const timer=setTimeout(()=>finish(new Error('Otomatik tarama motoru zamanında yüklenemedi')),12000);
+  let script=document.querySelector('script[data-lilac-opencv]');
+  if(!script){
+   script=document.createElement('script');script.async=true;script.dataset.lilacOpencv='1';script.src='https://docs.opencv.org/4.x/opencv.js';
+   script.onerror=()=>finish(new Error('OpenCV yüklenemedi'));
+   document.head.appendChild(script);
+  }
+  const check=()=>{const cv=window.cv;if(cv?.Mat)finish(null,cv);else if(cv)cv.onRuntimeInitialized=()=>finish(null,cv)};
+  script.addEventListener('load',check,{once:true});
+  check();
  });
  return cvReadyPromise;
 }
