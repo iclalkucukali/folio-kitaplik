@@ -395,3 +395,20 @@ footer{display:none}
 .scan-hint{margin:11px 0 0}
 .viewer-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:#241b2dcc;backdrop-filter:blur(8px)}.viewer-overlay[hidden]{display:none}.viewer-card{position:relative;width:min(560px,100%);padding:22px;border-radius:22px;background:#fff9fd;box-shadow:0 20px 70px #21132655}.viewer-card h2{font:600 25px 'Playfair Display';margin:0 0 10px;color:#50364f}.viewer-close{position:absolute;right:14px;top:12px;border:0;background:#f0e4ef;border-radius:50%;width:36px;height:36px;font-size:25px;color:#77547c}.viewer-stage{position:relative;height:min(58vh,480px);min-height:300px;border-radius:15px;overflow:hidden;background:#f7eff6;touch-action:none}.viewer-stage canvas{width:100%;height:100%;display:block;touch-action:none}.viewer-tip{position:absolute;bottom:12px;left:0;right:0;text-align:center;color:#806c80;font-size:12px;pointer-events:none}
 @media(max-width:700px){.scan-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.scan-thumb{height:85px}.scan-panel{padding:12px}.viewer-card{padding:18px}.viewer-stage{height:55vh;min-height:280px}}
+
+.scan-start{width:100%;border:1px solid #d9c4e5;border-radius:10px;background:#f5edf7;color:#80618f;padding:13px;font-weight:700;margin:12px 0}
+.viewer-actions{display:flex;gap:8px;justify-content:flex-end;margin:0 42px 8px 0}
+.viewer-actions button{border:1px solid #dfd1e5;border-radius:20px;background:#fff8ff;color:#80618f;padding:7px 13px;font-size:12px}
+.viewer-actions button:last-child{color:#a34d69}
+.scan-camera{position:fixed;inset:0;z-index:30;background:#211a27eF;display:grid;place-items:center;padding:18px}
+.scan-camera[hidden]{display:none}
+.scan-camera-card{position:relative;width:min(100%,480px);background:#fffaff;border-radius:22px;padding:24px;text-align:center;color:#45394b}
+.scan-camera-card>p{font:600 18px 'Playfair Display';margin:8px 36px 18px}
+.scan-camera-card>small{display:block;color:#92859a;margin-top:10px;font-size:11px}
+.camera-frame{position:relative;width:min(72vw,270px);aspect-ratio:2/3;margin:0 auto 20px;background:#241e29;border-radius:12px;overflow:hidden}
+.camera-frame video{width:100%;height:100%;object-fit:cover}
+.camera-guide{position:absolute;inset:5%;border:2px dashed #fff;box-shadow:0 0 0 999px #18121b55;border-radius:3px;pointer-events:none}
+.camera-guide:after{content:"";position:absolute;inset:0;border:1px solid #ffffff99}
+#captureCover{width:100%;padding:14px}
+.viewer-overlay[hidden]{display:none}
+@media(max-width:600px){.scan-camera-card{padding:20px 16px}.camera-frame{width:min(68vw,250px)}}
