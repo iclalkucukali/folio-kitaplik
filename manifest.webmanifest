@@ -1,10 +1,12 @@
 {
+  "id": "/lilac-kitaplik/",
   "name": "Lilac — Kişisel Kitaplığım",
   "short_name": "Lilac",
-  "description": "Kitaplığın, okuma günlüğün ve takvimin.",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Sade kişisel kitaplığın ve okuma günlüğün.",
+  "start_url": "/lilac-kitaplik/",
+  "scope": "/lilac-kitaplik/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#fbf8fd",
   "theme_color": "#fbf8fd",
   "icons": [
