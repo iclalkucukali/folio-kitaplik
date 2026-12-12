@@ -422,3 +422,17 @@ footer{display:none}
 .camera-frame.face-top,.camera-frame.face-bottom{width:min(72vw,270px);aspect-ratio:3/1}
 .camera-frame.face-cover,.camera-frame.face-back{width:min(68vw,250px);aspect-ratio:2/3}
 .camera-guide{border:2px dashed #fff}
+
+.photo-editor{position:fixed;inset:0;z-index:60;background:#241b2beF;display:grid;place-items:center;padding:14px}
+.photo-editor[hidden]{display:none}
+.photo-editor-card{position:relative;width:min(100%,520px);max-height:94dvh;overflow:auto;background:#fffafd;border-radius:22px;padding:22px;color:#493849}
+.photo-editor-card h2{font:600 25px 'Playfair Display';margin:8px 38px 6px}
+.photo-editor-card p{font-size:13px;color:#897c8c;margin:0 0 14px}
+.photo-edit-stage{position:relative;width:100%;height:min(58dvh,620px);background:#241e29;border-radius:12px;overflow:hidden;touch-action:none}
+.photo-edit-stage img{width:100%;height:100%;object-fit:contain;display:block}
+#photoEditSvg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;touch-action:none}
+#photoEditPoly{fill:#a879b533;stroke:#fff;stroke-width:5;stroke-dasharray:12 8}
+.photo-edit-handle{fill:#fff;stroke:#8c6595;stroke-width:7;cursor:grab}
+.photo-edit-actions{display:flex;gap:10px;margin-top:14px}
+.photo-edit-actions button{flex:1;border:1px solid #e4d6e7;background:#f6edf7;border-radius:12px;padding:13px;color:#72527c;font-weight:600}
+.photo-edit-actions .add{background:#9873a4;color:white;border:0}
