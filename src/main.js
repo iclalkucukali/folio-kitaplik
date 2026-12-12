@@ -94,7 +94,7 @@ async function autoDetectBookCorners(){
    if(approx.rows===4&&cv.isContourConvex(approx)){
     const area=Math.abs(cv.contourArea(approx));
     if(area>bestArea&&area>c.width*c.height*.035){
-     const pts=[];for(let j=0;j<4;j++)pts.push([approx.intAt(j,0),approx.intAt(j,1)]);
+     const pts=[];for(let j=0;j<4;j++)pts.push([approx.data32S[j*2],approx.data32S[j*2+1]]);
      best=pts;bestArea=area;
     }
    }
