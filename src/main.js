@@ -68,3 +68,6 @@ async function toggleGardenSound(){
  gardenBird();gardenBirdTimer=setInterval(gardenBird,3400+Math.random()*1600);
 }
 $('gardenSound').addEventListener('click',toggleGardenSound);
+
+// Try to resume the garden sound on each visit; mobile browsers may require one tap.
+window.addEventListener('load',()=>{toggleGardenSound().catch(()=>{});},{once:true});
