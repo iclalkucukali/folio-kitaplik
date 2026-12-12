@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190">
+<rect width="520" height="190" fill="#fbf8fd"/>
+<path d="M72 102 C45 32 153 5 260 16 C367 5 475 32 448 102" fill="none" stroke="#d8c2e4" stroke-width="2"/>
+<text x="260" y="105" text-anchor="middle" fill="#80618f" font-family="cursive" font-style="italic" font-size="94" font-weight="600">Lilac</text>
+<path d="M150 117 Q260 145 370 117" fill="none" stroke="#a98abb" stroke-width="2.5" stroke-linecap="round"/>
+<g fill="none" stroke="#a98abb" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M225 147 Q242 132 260 145 Q278 132 295 147 L295 164 Q278 151 260 163 Q242 151 225 164Z"/>
+<path d="M260 145V163"/>
+<path d="M313 151 Q326 138 335 125 M326 139 Q315 132 312 122 M328 136 Q340 135 347 127"/>
+</g>
+<text x="260" y="183" text-anchor="middle" fill="#80618f" font-family="sans-serif" font-size="12" letter-spacing="4">KİŞİSEL KİTAPLIĞIM</text>
+</svg>
